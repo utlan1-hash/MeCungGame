@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function teacher() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function validRoomCode(code) { return code is string && code.size() >= 6 && code.size() <= 12; }
+
+    match /teacherProfiles/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow read, update: if signedIn() && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow delete: if false;
+    }
+
+    match /gameRooms/{code} {
+      allow create: if teacher()
+        && validRoomCode(code)
+        && request.resource.data.code == code
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'waiting';
+      allow read: if signedIn();
+      allow update: if teacher()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.code == resource.data.code;
+      allow delete: if teacher() && resource.data.ownerUid == request.auth.uid;
+
+      match /members/{uid} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.uid == uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 60;
+        allow update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.uid == resource.data.uid;
+        allow delete: if signedIn() && (
+          request.auth.uid == uid ||
+          get(/databases/$(database)/documents/gameRooms/$(code)).data.ownerUid == request.auth.uid
+        );
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
