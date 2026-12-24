@@ -85,17 +85,24 @@ async function joinRoom(){roomCode=$('roomIn').value.trim();
  try{await db.runTransaction(async tx=>{const ref=roomRef(),snap=await tx.get(ref);
    if(!snap.exists)throw 'Không thấy phòng này.';
    const r=snap.data();
-   if(r.gameCode!==game.code)throw 'Phòng này thuộc mã game khác.';
+   if(r.username&&game.username&&r.username!==game.username)throw 'Phòng này của giáo viên khác, vào bằng mã phòng của giáo viên mình trước nhé.';
    if(r.status!=='waiting')throw 'Ván đã bắt đầu rồi.';
    if(r.players.length>=r.capacity)throw 'Phòng đã đủ người.';
    if(r.players.some(p=>p.name===me.name&&p.className===me.className))throw 'Tên này đã có trong phòng.';
    tx.update(ref,{players:[...r.players,{...me,pos:0,correct:0,wrong:0,lastSeen:Date.now()}]})});
   listen();
- }catch(e){$('lmsg').innerHTML='<span class="err">'+e+'</span>'}}
+ }catch(e){$('lmsg').innerHTML='<span class="err">'+(e&&e.code?e.code+': '+e.message:e)+'</span>'}}
 function listen(){if(unsub)unsub();unsub=roomRef().onSnapshot(s=>{if(s.exists){room=s.data();render()}})}
 function inviteLink(){const qp=new URLSearchParams(location.search);
- let u=location.origin+location.pathname+'?code='+game.code+'&room='+roomCode;
- const sets=qp.get('sets')||qp.get('set');if(sets)u+='&sets='+sets;return u}
+ const p=new URLSearchParams();
+ const trc=window.teacherRoomCode||qp.get('roomcode');
+ if(trc)p.set('roomcode',trc);
+ else if(qp.get('gvuid')){p.set('gvuid',qp.get('gvuid'));
+  if(qp.get('sets'))p.set('sets',qp.get('sets'));
+  if(qp.get('classes'))p.set('classes',qp.get('classes'));
+  if(qp.get('free'))p.set('free',qp.get('free'))}
+ p.set('room',roomCode);
+ return location.origin+location.pathname+'?'+p.toString()}
 async function copyInvite(){try{await navigator.clipboard.writeText(inviteLink());alert('Đã sao chép link mời!\n'+inviteLink())}
  catch(e){prompt('Sao chép link mời:',inviteLink())}}
 async function startRoom(){await roomRef().update({status:'playing',startedAt:Date.now()})}

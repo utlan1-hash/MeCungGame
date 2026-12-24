@@ -1,4 +1,13 @@
 
+// Du phong: neu game.js bi cache ban cu, van vao duoc khung chon ten
+if(typeof show!=='function'){window.show=function(id){
+ ['join','who','lobby','wait','play','finish'].forEach(x=>{
+  const el=document.getElementById(x);if(el)el.classList.toggle('hidden',x!==id)})}}
+if(typeof fillStudents!=='function'){window.fillStudents=function(){
+ const c=game&&game.data.classes.find(x=>x.name===document.getElementById('stClass').value);
+ document.getElementById('stName').innerHTML=c?c.students.map(n=>'<option>'+n+'</option>').join('')
+  :'<option value="">(nhập tên ở ô dưới)</option>'}}
+
 let gvSets=[],gvTeacher=null,gvUid='';
 async function loadTeacherByUid(uid){
  const d=await db.collection('mazeTeachers').doc(uid).get();
@@ -13,7 +22,7 @@ async function enterRoomCode(){
  try{
   const d=await db.collection('mazeRoomCodes').doc(code).get();
   if(!d.exists){msg.innerHTML='<span class="err">Mã phòng không đúng, kiểm tra lại nhé.</span>';return}
-  const r=d.data();
+  const r=d.data();window.teacherRoomCode=code;
   if(!await loadTeacherByUid(r.gvuid))return;
   const idx=r.sets==='all'?gvSets.map((_,i)=>i):(r.sets||[]);
   startWithSets(idx,r.classes||[],!!r.free);
@@ -41,7 +50,7 @@ function startWithSets(setIdx,classNames,free){
   students:(c.students||[]).map(s=>typeof s==='string'?s:s.name)}));
  if(classNames&&classNames.length)classes=classes.filter(c=>classNames.includes(c.name));
  else if(!free)classes=classes; else classes=classes; // free chi them lua chon tu nhap ten
- game={username:gvUid||gvTeacher.email||'GV',teacherName:gvTeacher.displayName||gvTeacher.name||'Giáo viên',
+ game={code:window.teacherRoomCode||gvUid||'GV',username:gvUid||gvTeacher.email||'GV',teacherName:gvTeacher.displayName||gvTeacher.name||'Giáo viên',
   data:{classes,settings:{}},set,code:'GV'};
  document.getElementById('whoTitle').textContent='⭐ '+set.name+' — '+game.teacherName;
  const opts=classes.map(c=>'<option>'+c.name+'</option>').join('');
