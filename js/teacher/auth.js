@@ -21,14 +21,14 @@ async function registerTeacher(){
     localStorage.setItem('mazeUsername',u);return}catch(x){}}
   authMsg('<span class="err">'+esc(e.message)+'</span>')}}
 async function resolveEmail(id){if(id.includes('@'))return id;
- try{const d=await db.collection('mazeUsernames').doc(id).get();if(d.exists)return d.data().email}catch(e){}
+ try{const d=await db.collection('mazeUsernames').doc(id).get();if(d.exists)return d.data().email}catch(e){if(e.code==='permission-denied')throw e}
  try{const q=await db.collection('mazeTeachers').where('username','==',id).limit(1).get();
   if(!q.empty)return q.docs[0].data().email}catch(e){}
  return null}
 async function loginTeacher(){const id=$('loginId').value.trim().toLowerCase(),p=$('loginPass').value;
  if(!id||!p)return authMsg('<span class="err">Điền tên đăng nhập và mật khẩu.</span>');
  try{const e=await resolveEmail(id);if(!e)return authMsg('<span class="err">Chưa thấy tên này. Hãy đăng nhập bằng Gmail một lần, hệ thống sẽ gắn lại tên tài khoản.</span>');
-  await auth.signInWithEmailAndPassword(e,p);localStorage.setItem('mazeUsername',id)}catch(x){authMsg('<span class="err">Sai tên đăng nhập hoặc mật khẩu.</span>')}}
+  await auth.signInWithEmailAndPassword(e,p);localStorage.setItem('mazeUsername',id)}catch(x){authMsg('<span class="err">'+(x.code==='permission-denied'?'Firestore đang chặn đọc tên đăng nhập. Hãy dán đoạn Rules mazeUsernames rồi bấm Publish.':'Sai tên đăng nhập hoặc mật khẩu.')+'</span>')}}
 async function forgotPass(){const id=$('loginId').value.trim().toLowerCase();
  if(!id)return authMsg('<span class="err">Điền tên đăng nhập hoặc Gmail trước nhé.</span>');
  try{const e=await resolveEmail(id);if(!e)return authMsg('<span class="err">Không thấy tài khoản này.</span>');
