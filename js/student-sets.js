@@ -17,7 +17,10 @@ async function enterRoomCode(){
   if(!await loadTeacherByUid(r.gvuid))return;
   const idx=r.sets==='all'?gvSets.map((_,i)=>i):(r.sets||[]);
   startWithSets(idx,r.classes||[],!!r.free);
- }catch(e){msg.innerHTML='<span class="err">Không vào được phòng, kiểm tra mạng rồi thử lại.</span>'}
+ }catch(e){console.error(e);
+  msg.innerHTML='<span class="err">'+(e.code==='permission-denied'
+   ?'Firebase chưa cho học sinh đọc mã phòng. Giáo viên dán bộ Rules mới rồi bấm Publish nhé.'
+   :'Không vào được phòng ('+(e.code||e.message)+').')+'</span>'}
 }
 async function loadTeacherSets(){
  const el=document.getElementById('gvEmail'); if(!el)return;
