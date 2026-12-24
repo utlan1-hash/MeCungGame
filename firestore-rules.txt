@@ -1,0 +1,8 @@
+// Dán bổ sung vào firestore.rules, trong match /databases/{database}/documents
+match /mazeTeachers/{uid} {
+  allow read: if true;
+  allow write: if request.auth != null && request.auth.uid == uid;
+}
+match /mazeRooms/{code} {
+  allow read, write: if true;
+}

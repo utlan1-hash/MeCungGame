@@ -1,0 +1,2 @@
+firebase.initializeApp({apiKey:"AIzaSyCa9Ks8sCpQGmPxZhghJjfWSetJVsTLW2I",authDomain:"edu-game-hub-43fac.firebaseapp.com",projectId:"edu-game-hub-43fac",storageBucket:"edu-game-hub-43fac.firebasestorage.app",messagingSenderId:"18487036085",appId:"1:18487036085:web:dab411cab0be480dc596fc"});
+const db=firebase.firestore(),auth=firebase.auth();
