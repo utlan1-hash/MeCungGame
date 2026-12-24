@@ -1,59 +1,68 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mê Cung Sao Vàng</title><link rel="stylesheet" href="css/style.css">
+<title>Mê Cung Sao Vàng</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/home.css">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']]}};</script>
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-</head><body><div class="wrap"><h1>⭐ MÊ CUNG SAO VÀNG ⭐</h1>
-
-<div id="join" class="card"><h2>Nhập mã game của giáo viên</h2>
-<input id="code" placeholder="Mã game" style="text-transform:uppercase">
-<button class="big" onclick="joinGame()">Vào game</button><p id="msg"></p><hr><h3>Hoặc chơi bộ câu hỏi của giáo viên</h3>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script></head><body>
+<nav class="topbar">
+<button class="glass" onclick="location.href='teacher.html'">👩‍🏫 Giáo viên đăng nhập / đăng ký</button>
+<button class="glass" onclick="location.href='teacher.html#classes'">🏫 Tạo lớp</button>
+<button class="glass" onclick="location.href='teacher.html#bank'">📚 Ngân hàng câu hỏi</button>
+<button class="glass" onclick="location.href='teacher.html#room'">➕ Tạo phòng</button>
+<button class="glass" onclick="document.getElementById('playBox').scrollIntoView({behavior:'smooth'})">🎮 Học sinh vào chơi</button>
+</nav>
+<div class="hero"><h1>⭐ MÊ CUNG SAO VÀNG ⭐</h1>
+<canvas id="mazeHero" width="920" height="560"></canvas>
+<p>Thi đấu theo lượt 2-4 người trong mê cung 3D, trả lời câu hỏi để đoạt Sao Vàng!</p></div>
+<div class="cards">
+<button class="feature" onclick="location.href='teacher.html'"><b>👩‍🏫 Giáo viên</b><p>Đăng nhập bằng Google, nhiều giáo viên cùng dùng, dữ liệu riêng từng người.</p></button>
+<button class="feature" onclick="location.href='teacher.html#classes'"><b>🏫 Lớp học</b><p>Tạo nhiều lớp, dán danh sách học sinh, học sinh chọn tên khi vào chơi.</p></button>
+<button class="feature" onclick="location.href='teacher.html#bank'"><b>📚 Ngân hàng câu hỏi</b><p>Nhiều bộ câu hỏi: trắc nghiệm 1 đáp án, nhiều đáp án đúng, điền số.</p></button>
+<button class="feature" onclick="location.href='teacher.html#room'"><b>🚪 Phòng thi đấu</b><p>Tạo phòng 2-4 người, gửi mã phòng cho học sinh vào thi.</p></button>
+</div>
+<div class="wrap" id="playBox">
+<div id="join" class="card"><h2>🎮 Học sinh vào chơi</h2>
 <input id="gvEmail" placeholder="Email Google của giáo viên">
 <button class="big blue" onclick="loadTeacherSets()">Xem các bộ câu hỏi</button>
 <select id="gvSet" class="hidden"></select>
 <button id="gvPlay" class="big alt hidden" onclick="playTeacherSet()">Chơi bộ này</button>
-<p><a href="teacher.html">👩‍🏫 Giáo viên đăng nhập bằng Google để tạo bộ câu hỏi</a></p></div>
-
+<hr><input id="code" placeholder="Hoặc nhập mã game cũ" style="text-transform:uppercase">
+<button class="big" onclick="joinGame()">Vào game</button><p id="msg"></p></div>
 <div id="who" class="card hidden"><h2 id="whoTitle"></h2>
 <label>Lớp</label><select id="stClass" onchange="fillStudents()"></select>
 <label>Tên của em</label><select id="stName"></select>
 <div id="freeBox" class="hidden"><label>Nhập tên</label><input id="freeName" placeholder="Tên của em"></div>
 <button class="big" onclick="toLobby()">Tiếp tục</button><p id="stmsg"></p></div>
-
 <div id="lobby" class="card hidden"><h2>👋 <span id="hello"></span></h2>
-<h3>Tạo phòng rủ bạn chơi</h3>
-<label>Số người chơi</label><select id="capacity"><option>2</option><option>3</option><option>4</option></select>
+<h3>Tạo phòng rủ bạn chơi</h3><label>Số người chơi</label>
+<select id="capacity"><option>2</option><option>3</option><option>4</option></select>
 <button class="big" onclick="createRoom()">➕ Tạo phòng</button>
 <h3>Hoặc vào phòng của bạn</h3>
 <input id="roomIn" inputmode="numeric" maxlength="6" placeholder="Mã phòng 6 số">
 <button class="big alt" onclick="joinRoom()">Vào phòng</button><p id="lmsg"></p></div>
-
 <div id="wait" class="card hidden"><h2>Phòng chờ</h2><div class="code" id="roomCode"></div>
 <p style="text-align:center">Gửi mã này hoặc link mời cho bạn cùng chơi</p>
 <button class="big blue" onclick="copyInvite()">🔗 Sao chép link mời</button>
 <div id="waitPlayers"></div><p id="waitMsg" style="text-align:center;font-weight:700"></p>
 <button id="startBtn" class="big hidden" onclick="startRoom()">▶ Bắt đầu thi đấu</button></div>
-
-<div id="play" class="hidden"><div class="layout">
-<div><div class="boardWrap"><div class="board" id="board"></div><div id="question" class="hidden"><h3 id="qText"></h3><div id="qAns"></div><input id="fillIn" class="hidden" placeholder="Nhập đáp án (chỉ điền số)"><button id="fillBtn" class="big hidden" onclick="answerFill()">Chốt đáp án</button><button id="multiBtn" class="big hidden" onclick="answerMulti()">Chốt đáp án</button><p id="qFb"></p></div></div>
-<div class="card" id="qBox"><div class="turnTxt" id="turnTxt"></div>
-
-</div></div>
-<div class="card sideCard" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center"><b>🏁 Phòng: <span id="sideRoom"></span></b><button class="blue" style="padding:7px 12px;font-size:14px" onclick="copyInvite()">🔗 Link mời</button></div>
-<div id="players"></div>
-<div class="diceScene"><div class="cube" id="diceCube"></div></div><div style="text-align:center"><button id="rollBtn" class="alt" style="padding:9px 22px;font-size:16px;border-radius:14px" onclick="roll()">🎲 Tung xúc xắc</button><br><button id="soundBtn" style="margin-top:8px;padding:6px 16px;font-size:14px;border-radius:12px;background:rgba(255,255,255,.25);color:#fff" onclick="toggleSound()">🔊 Âm thanh: Bật</button><br><button id="unstickBtn" class="hidden" style="margin-top:8px;padding:6px 16px;font-size:14px;border-radius:12px;background:#dc2626;color:#fff" onclick="forceAdvance()">🛠 Gỡ kẹt lượt này</button></div>
-<p style="text-align:center;margin:0">Ô <b>?</b>: đúng đi thêm 2 ô, sai lùi 1 ô · Đến 🏆 là thắng!</p></div>
-</div></div>
-
-<div id="finish" class="card hidden" style="text-align:center"><h1 style="color:#15803d;text-shadow:none">🏆 KẾT THÚC!</h1>
-<div id="finInfo" style="font-size:20px;line-height:1.8"></div>
-<button class="big" onclick="location.href=location.pathname+'?code='+game.code">🔁 Tạo / vào phòng khác</button></div>
+<div id="play" class="hidden"><div class="layout"><div><div class="boardWrap"><div class="board" id="board"></div>
+<div id="question" class="hidden"><h3 id="qText"></h3><div id="qAns"></div>
+<input id="fillIn" class="hidden" placeholder="Nhập đáp án (chỉ điền số)">
+<button id="fillBtn" class="big hidden" onclick="answerFill()">Chốt đáp án</button>
+<button id="multiBtn" class="big hidden" onclick="answerMulti()">Chốt đáp án</button><p id="qFb"></p></div></div>
+<div class="card" id="qBox"><div class="turnTxt" id="turnTxt"></div></div></div>
+<div class="card sideCard" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center">
+<b>🏁 Phòng: <span id="sideRoom"></span></b><button class="blue" style="padding:7px 12px;font-size:14px" onclick="copyInvite()">🔗 Link mời</button></div>
+<div id="players"></div><div class="diceScene"><div class="cube" id="diceCube"></div></div>
+<div style="text-align:center"><button id="rollBtn" class="alt" style="padding:9px 26px" onclick="roll()">🎲 Tung xúc xắc</button></div>
+<div style="text-align:center;margin-top:10px"><button id="soundBtn" onclick="toggleSound()">🔊 Âm thanh: Bật</button><br>
+<button id="unstickBtn" class="hidden" style="margin-top:8px;padding:6px 16px;font-size:14px;border-radius:12px;background:#dc2626;color:#fff" onclick="forceAdvance()">🛠 Gỡ kẹt lượt này</button></div>
+</div></div></div>
+<div id="finish" class="card hidden"><h2>🏆 Kết quả</h2><div id="finInfo"></div>
+<button class="big" onclick="location.reload()">🔁 Chơi ván khác</button></div>
 </div>
-
-<script src="js/firebase-config.js"></script>
-<script src="js/game.js"></script>
-<script src="js/student-sets.js"></script>
+<script src="js/firebase-config.js"></script><script src="js/home.js"></script>
+<script src="js/game.js"></script><script src="js/student-sets.js"></script>
 </body></html>

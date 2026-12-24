@@ -1,18 +1,34 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Giáo viên · Mê Cung Sao Vàng</title><link rel="stylesheet" href="css/style.css">
+<title>Giáo viên · Mê Cung Sao Vàng</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/home.css">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head>
-<body><div class="wrap"><h1>⭐ GIÁO VIÊN ⭐</h1>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
+<nav class="topbar">
+<button class="glass" onclick="location.href='index.html'">🏠 Trang chủ</button>
+<button class="glass" onclick="showTab('classes')">🏫 Tạo lớp</button>
+<button class="glass" onclick="showTab('bank')">📚 Ngân hàng câu hỏi</button>
+<button class="glass" onclick="showTab('room')">➕ Tạo phòng</button>
+</nav>
+<div class="wrap"><h1>⭐ GIÁO VIÊN ⭐</h1>
 <div id="loginBox" class="card"><h2>Đăng nhập / đăng ký bằng Google</h2>
-<p>Mỗi giáo viên dùng tài khoản Google của mình, bộ câu hỏi riêng, không ai sửa được bộ của người khác.</p>
+<p>Nhiều giáo viên cùng sử dụng, mỗi người lớp và bộ câu hỏi riêng, không ai sửa được của người khác.</p>
 <button class="big" onclick="loginGoogle()">🔐 Đăng nhập bằng Google</button></div>
-<div id="panel" class="card hidden"><h2 id="who"></h2>
-<button class="alt" onclick="auth.signOut()">Đăng xuất</button>
-<h3>Các bộ câu hỏi của tôi</h3><div id="sets"></div>
-<h3>Tạo bộ mới</h3><input id="setName" placeholder="Tên bộ, ví dụ: Toán 6 - Chương 1">
-<textarea id="bulk" rows="14" style="width:100%;padding:12px;border-radius:12px" placeholder="Câu 1: 2 + 3 = ?&#10;A. 4&#10;B. 5&#10;C. 6&#10;D. 7&#10;Đáp án: B"></textarea>
-<button class="big" onclick="createSet()">💾 Lưu bộ câu hỏi</button>
-<p>Học sinh vào game, nhập email Google của thầy/cô để chọn bộ này chơi.</p>
-<p><a href="index.html">← Về trang game</a></p></div></div>
+<div id="panel" class="hidden">
+<div class="card"><h2 id="who"></h2><button class="alt" onclick="auth.signOut()">Đăng xuất</button></div>
+<div id="classes" class="card"><h2>🏫 Lớp học</h2><div id="classList"></div>
+<h3>Tạo lớp mới</h3><input id="className" placeholder="Tên lớp, ví dụ 6A1">
+<textarea id="students" rows="8" style="width:100%;padding:12px;border-radius:12px" placeholder="Danh sách học sinh, mỗi em một dòng"></textarea>
+<button class="big" onclick="createClass()">💾 Lưu lớp</button></div>
+<div id="bank" class="card hidden"><h2>📚 Ngân hàng câu hỏi</h2><div id="sets"></div>
+<h3>Tạo bộ mới</h3><input id="setName" placeholder="Tên bộ, ví dụ Toán 6 - Chương 1">
+<textarea id="bulk" rows="16" style="width:100%;padding:12px;border-radius:12px" placeholder="Câu 1: 2 + 3 = ?&#10;A. 4&#10;B. 5&#10;C. 6&#10;D. 7&#10;Đáp án: B&#10;&#10;Câu 2: Số nào là số chẵn? (nhiều đáp án)&#10;A. 2&#10;B. 3&#10;C. 4&#10;D. 5&#10;Đáp án: A, C&#10;&#10;Câu 3: 15 x 4 = ? (chỉ điền số)&#10;Đáp án: 60"></textarea>
+<p>Đủ 3 dạng: <b>1 đáp án</b> (Đáp án: B), <b>nhiều đáp án đúng</b> (Đáp án: A, C), <b>điền số</b> (không có A B C D, Đáp án: 60).</p>
+<button class="big" onclick="createSet()">💾 Lưu bộ câu hỏi</button></div>
+<div id="room" class="card hidden"><h2>➕ Tạo phòng thi đấu</h2>
+<label>Bộ câu hỏi</label><select id="roomSet"></select>
+<label>Lớp</label><select id="roomClass"></select>
+<button class="big" onclick="createRoomLink()">🔗 Tạo link phòng cho học sinh</button>
+<input id="roomLink" readonly placeholder="Link phòng sẽ hiện ở đây">
+<p>Học sinh mở link, chọn tên trong lớp, tự tạo phòng 2-4 người và gửi mã phòng rủ bạn thi.</p></div>
+</div></div>
 <script src="js/firebase-config.js"></script><script src="js/teacher.js"></script></body></html>
