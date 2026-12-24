@@ -1,4 +1,4 @@
-const db=firebase.firestore(),$=id=>document.getElementById(id);
+const $=id=>document.getElementById(id); // db, auth da khai bao o firebase-config.js
 const BAD=['đụ','địt','cặc','lồn','buồi','đéo','vãi','chó','ngu','khốn','mẹ mày','fuck','shit','bitch'];
 const AVATARS=['🦊','🐰','🐼','🦁'];
 function makeBase(level){const pts=[];const rows=5,cols=7;
@@ -355,5 +355,6 @@ async function saveMyResult(){if(saved)return;saved=true;
  try{const ref=db.collection('teacherData').doc(game.username);
   const cur=(await ref.get()).data();cur.results=cur.results||[];cur.results.push(result);await ref.set(cur)}catch(e){}}
 (function(){const q=new URLSearchParams(location.search);
- const c=(q.get('code')||localStorage.getItem('gameCode')||'').toUpperCase();
+ if(q.get('home')){localStorage.removeItem('gameCode');show('join');return}
+ const c=(q.get('code')||'').toUpperCase();
  if(c){$('code').value=c;joinGame()}})();
