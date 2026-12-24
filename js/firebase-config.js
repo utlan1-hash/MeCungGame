@@ -1,2 +1,10 @@
-firebase.initializeApp({apiKey:"AIzaSyCa9Ks8sCpQGmPxZhghJjfWSetJVsTLW2I",authDomain:"edu-game-hub-43fac.firebaseapp.com",projectId:"edu-game-hub-43fac",storageBucket:"edu-game-hub-43fac.firebasestorage.app",messagingSenderId:"18487036085",appId:"1:18487036085:web:dab411cab0be480dc596fc"});
-const db=firebase.firestore(),auth=firebase.auth();
+firebase.initializeApp({
+  apiKey: "AIzaSyDCTpvtFWfP9OvJ8sl_APsTmpqLrJlboxI",
+  authDomain: "so-duyet-hsss.firebaseapp.com",
+  projectId: "so-duyet-hsss",
+  storageBucket: "so-duyet-hsss.firebasestorage.app",
+  messagingSenderId: "665387165366",
+  appId: "1:665387165366:web:0a789b9c0797fba784e817",
+  measurementId: "G-VCVR1T479R"
+});
+const db = firebase.firestore(), auth = firebase.auth();
