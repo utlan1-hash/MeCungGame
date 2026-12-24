@@ -1,5 +1,5 @@
-CUNG SAO VANG - he thong nhieu file cho edu-game-hub
-Up ca thu muc cung-sao-vang/ vao repo utlan1-hash/edu-game-hub.
+CUNG SAO VANG - he thong nhieu file cho MeCungGame
+Up ca thu muc cung-sao-vang/ vao repo utlan1-hash/MeCungGame.
 Game: https://utlan1-hash.github.io/edu-game-hub/cung-sao-vang/
 Giao vien: .../cung-sao-vang/teacher.html (dang nhap Google)
 Truoc do: Firebase Console > Authentication > bat Google, Authorized domains them utlan1-hash.github.io.
