@@ -23,7 +23,7 @@ let QTILES=new Set(PATH.map((_,i)=>i).filter(i=>i>0&&i<PATH.length-1&&i%3===0));
 function setLevelRoutes(level){curLevel=level;BASE=makeBase(level);
  ROUTES=[BASE,BASE.map(p=>[100-p[0],p[1]]),BASE.map(p=>[p[0],100-p[1]]),BASE.map(p=>[100-p[0],100-p[1]])];
  PATH=BASE;QTILES=new Set(PATH.map((_,i)=>i).filter(i=>i>0&&i<PATH.length-1&&i%3===0))}
-let forceFlag=false,scheduledKey='';
+let forceFlag=false,scheduledKey='',lastQShown='';
 let game=null,me=null,roomCode=null,room=null,unsub=null,picked=[],saved=false,curQ=null,lastDice=0,diceSpins=0,advanceTimer=null;
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const DICE_ROT={1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]};
@@ -269,13 +269,13 @@ function render(){if(!room)return;
  if(room.phase!==lastPhaseS){if(room.phase==='levelDone')sWin();lastPhaseS=room.phase}
  $('rollBtn').disabled=!(myTurn()&&room.phase==='roll');
  $('rollBtn').textContent=myTurn()&&room.phase==='roll'?'🎲 Tung xúc xắc':'⏳ Chờ bạn...';
- if(room.phase==='question'){if(lastQS!==room.qIndex){lastQS=room.qIndex;try{sQuestion()}catch(e){}}try{showQuestion()}catch(e){$('question').classList.remove('hidden');$('qText').textContent='❓ Câu hỏi đang tải...'}}else $('question').classList.add('hidden')}
+ if(room.phase==='question'){if(lastQS!==room.qIndex){lastQS=room.qIndex;try{sQuestion()}catch(e){}}try{showQuestion()}catch(e){$('question').classList.remove('hidden');$('qText').textContent='❓ Câu hỏi đang tải...'}}else{$('question').classList.add('hidden');lastQShown=''}}
 async function roll(){if(!myTurn()||room.phase!=='roll')return;
  const d=1+Math.floor(Math.random()*6);lastDice=0;spinDice(d);sDice();
  await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
   if(r.status!=='playing'||r.phase!=='roll'||r.players[r.turn].id!==me.id)return;
   tx.update(ref,{dice:d,pendingDice:d,phase:'dice',moveAt:Date.now()})});
- setTimeout(advanceDice,1500)}
+ setTimeout(advanceDice,950)}
 async function advanceDice(){if(!room||room.phase!=='dice')return;
  try{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
   if(r.status!=='playing'||r.phase!=='dice')return;
@@ -284,12 +284,12 @@ async function advanceDice(){if(!room||room.phase!=='dice')return;
   p.pos=Math.min(PATH.length-1,p.pos+(r.pendingDice||0));
   let crossed=0;for(let k=from+1;k<=p.pos;k++)if(QTILES.has(k))crossed++;
   tx.update(ref,{players,phase:'moving',answeredMove:false,pendingQ:crossed?1:0,moveAt:Date.now()})});
- if(myTurn())setTimeout(advanceAfterMove,600+(room.pendingDice||3)*600)}catch(e){}}
+ if(myTurn())setTimeout(advanceAfterMove,350+(room.pendingDice||3)*480)}catch(e){}}
 function scheduleAdvance(){if(!room)return;
  const key=room.phase+'|'+(room.moveAt||0)+'|'+(room.levelDoneAt||0);
  if(key===scheduledKey)return;scheduledKey=key;clearTimeout(advanceTimer);
- if(room.phase==='dice')advanceTimer=setTimeout(advanceDice,myTurn()?1500:7000);
- else if(room.phase==='moving')advanceTimer=setTimeout(advanceAfterMove,myTurn()?3800:9000);
+ if(room.phase==='dice')advanceTimer=setTimeout(advanceDice,myTurn()?950:3000);
+ else if(room.phase==='moving')advanceTimer=setTimeout(advanceAfterMove,myTurn()?3200:6000);
  else if(room.phase==='levelDone')advanceTimer=setTimeout(nextLevel,4500)}
 async function advanceAfterMove(){if(!room||room.phase!=='moving')return;
  try{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
@@ -325,15 +325,20 @@ function getQuestion(){const qs=game.set.questions;let q=qs[Math.max(0,Math.min(
   const extra=shuffle(pool.filter(o=>!q.options.includes(o)));
   while(q.options.length<4&&extra.length)q.options.push(extra.pop())}
  return q}
-function showQuestion(){curQ=getQuestion();picked=[];
+function showQuestion(){const key=room.qIndex+'|'+room.turn+'|'+room.level;
+ if(key===lastQShown)return;lastQShown=key;
+ curQ=getQuestion();picked=[];
  $('question').classList.remove('hidden');$('qFb').textContent='';
  const mine=myTurn();
- $('qText').innerHTML=(mine?'❓ ':'❓ '+room.players[room.turn].name+' trả lời: ')+curQ.question;
- $('fillIn').classList.toggle('hidden',!(mine&&curQ.type==='fill'));
- $('fillBtn').classList.toggle('hidden',!(mine&&curQ.type==='fill'));
- $('multiBtn').classList.toggle('hidden',!(mine&&curQ.type==='multiple'));
+ if(!mine){$('qText').innerHTML='⏳ '+room.players[room.turn].name+' đang trả lời câu hỏi...';
+  $('qAns').innerHTML='<p style="text-align:center;font-size:22px;font-weight:800">Chờ bạn trả lời xong nhé!</p>';
+  $('fillIn').classList.add('hidden');$('fillBtn').classList.add('hidden');$('multiBtn').classList.add('hidden');return}
+ $('qText').innerHTML='❓ '+curQ.question;
+ $('fillIn').classList.toggle('hidden',curQ.type!=='fill');
+ $('fillBtn').classList.toggle('hidden',curQ.type!=='fill');
+ $('multiBtn').classList.toggle('hidden',curQ.type!=='multiple');
  $('qAns').innerHTML=curQ.type==='fill'?'':(curQ.options||[]).map((o,i)=>
-  `<button class="ans" ${mine?'':'disabled'} onclick="pick(${i},this)"><b>${'ABCDEF'[i]}.</b> ${o}</button>`).join('');
+  `<button class="ans" onclick="pick(${i},this)"><b>${'ABCDEF'[i]}.</b> ${o}</button>`).join('');
  if(window.MathJax)MathJax.typesetPromise()}
 function pick(i,btn){if(!myTurn())return;
  if(curQ.type==='multiple'){btn.classList.toggle('sel');
