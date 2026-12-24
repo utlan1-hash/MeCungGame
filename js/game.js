@@ -23,6 +23,7 @@ let QTILES=new Set(PATH.map((_,i)=>i).filter(i=>i>0&&i<PATH.length-1&&i%3===0));
 function setLevelRoutes(level){curLevel=level;BASE=makeBase(level);
  ROUTES=[BASE,BASE.map(p=>[100-p[0],p[1]]),BASE.map(p=>[p[0],100-p[1]]),BASE.map(p=>[100-p[0],100-p[1]])];
  PATH=BASE;QTILES=new Set(PATH.map((_,i)=>i).filter(i=>i>0&&i<PATH.length-1&&i%3===0))}
+let forceFlag=false,scheduledKey='';
 let game=null,me=null,roomCode=null,room=null,unsub=null,picked=[],saved=false,curQ=null,lastDice=0,diceSpins=0,advanceTimer=null;
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const DICE_ROT={1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]};
@@ -278,7 +279,7 @@ async function roll(){if(!myTurn()||room.phase!=='roll')return;
 async function advanceDice(){if(!room||room.phase!=='dice')return;
  try{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
   if(r.status!=='playing'||r.phase!=='dice')return;
-  if(!forceFlag&&r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<15000)return;forceFlag=false;
+  if(!forceFlag&&r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<5000)return;forceFlag=false;
   const players=r.players.map(p=>({...p}));const p=players[r.turn];const from=p.pos;
   p.pos=Math.min(PATH.length-1,p.pos+(r.pendingDice||0));
   let crossed=0;for(let k=from+1;k<=p.pos;k++)if(QTILES.has(k))crossed++;
@@ -293,7 +294,7 @@ function scheduleAdvance(){if(!room)return;
 async function advanceAfterMove(){if(!room||room.phase!=='moving')return;
  try{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
   if(r.status!=='playing'||r.phase!=='moving')return;
-  if(!forceFlag&&r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<15000)return;forceFlag=false;
+  if(!forceFlag&&r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<5000)return;forceFlag=false;
   const players=r.players.map(p=>({...p}));const p=players[r.turn];let upd={players};
   if(p.pos>=PATH.length-1&&!p.finished){p.finished=true;
    p.rank=1;p.cups=(p.cups||0)+1}
@@ -373,3 +374,9 @@ async function saveMyResult(){if(saved)return;saved=true;
  if(q.get('home')){localStorage.removeItem('gameCode');show('join');return}
  const c=(q.get('code')||'').toUpperCase();
  if(c){$('code').value=c;joinGame()}})();
+
+setInterval(()=>{if(!room||room.status!=='playing')return;
+ if(['dice','moving'].includes(room.phase)&&Date.now()-(room.moveAt||0)>12000){
+  forceFlag=true;scheduledKey='';
+  if(room.phase==='dice')advanceDice();else advanceAfterMove()}
+ if(room.phase==='levelDone'&&Date.now()-(room.levelDoneAt||0)>9000)nextLevel()},4000);
