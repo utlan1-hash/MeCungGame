@@ -1,13 +1,21 @@
 const $=id=>document.getElementById(id); // db, auth da khai bao o firebase-config.js
 const BAD=['đụ','địt','cặc','lồn','buồi','đéo','vãi','chó','ngu','khốn','mẹ mày','fuck','shit','bitch'];
 const AVATARS=['🦊','🐰','🐼','🦁'];
-function makeBase(level){const pts=[];const rows=5,cols=7;
- const flip=level%2===0, y0=8+((level*3)%5);
- for(let r=0;r<rows;r++){const y=y0+r*9;
-  const xs=[];for(let c=0;c<cols;c++)xs.push(6+c*6.2);
-  if((r%2===1)!==flip)xs.reverse();
+const LEVELS=[
+ {name:'Rừng Xanh',rows:5,cols:7,sky:0x87ceeb,ground:0x2e7d32,hedge:0x166534,path:0xf5deb3,tree:0x15803d},
+ {name:'Sa Mạc Vàng',rows:6,cols:7,sky:0xfde68a,ground:0xd97706,hedge:0xb45309,path:0xfef3c7,tree:0x65a30d},
+ {name:'Biển Ngọc',rows:6,cols:8,sky:0x7dd3fc,ground:0x0e7490,hedge:0x155e75,path:0xecfeff,tree:0x0891b2},
+ {name:'Núi Tuyết',rows:7,cols:8,sky:0xe0f2fe,ground:0xe2e8f0,hedge:0x64748b,path:0xffffff,tree:0x334155},
+ {name:'Vườn Hoa',rows:7,cols:9,sky:0xfbcfe8,ground:0x65a30d,hedge:0xbe185d,path:0xfff7ed,tree:0xdb2777},
+ {name:'Cung Sao Đêm',rows:8,cols:9,sky:0x1e1b4b,ground:0x312e81,hedge:0x6d28d9,path:0xfde68a,tree:0xf59e0b}];
+const levelCfg=l=>LEVELS[((l||1)-1)%6];
+function makeBase(level){const cfg=levelCfg(level),pts=[];
+ const x0=6,x1=44,y0=7,y1=44;
+ for(let r=0;r<cfg.rows;r++){const y=y0+(y1-y0)*(cfg.rows===1?0:r/(cfg.rows-1));
+  const xs=[];for(let c=0;c<cfg.cols;c++)xs.push(x0+(x1-x0)*c/(cfg.cols-1));
+  if(r%2===1)xs.reverse();
   xs.forEach(x=>pts.push([x,y]))}
- pts.push([44,47],[50,50]);return pts}
+ pts.push([47,47],[50,50]);return pts}
 let curLevel=1,BASE=makeBase(1);
 let ROUTES=[BASE,BASE.map(p=>[100-p[0],p[1]]),BASE.map(p=>[p[0],100-p[1]]),BASE.map(p=>[100-p[0],100-p[1]])];
 let PATH=BASE;
@@ -148,21 +156,21 @@ function makeKid(color){const g=new THREE.Group();const mat=c=>new THREE.MeshPho
  g.userData.legL=limb(-.17,.60,.60,0x334155);g.userData.legR=limb(.17,.60,.60,0x334155);
  const pack=new THREE.Mesh(new THREE.BoxGeometry(.45,.55,.22),mat(0xf59e0b));pack.position.set(0,1.02,-.36);g.add(pack);return g}
 function init3D(){if(renderer)return;const b=$('board');
- scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,26,55);
+ const cfg=levelCfg(curLevel);scene=new THREE.Scene();scene.background=new THREE.Color(cfg.sky);scene.fog=new THREE.Fog(cfg.sky,26,55);
  camera=new THREE.PerspectiveCamera(55,16/10,.1,120);camPos=new THREE.Vector3(0,9,16);
  renderer=new THREE.WebGLRenderer({antialias:true});renderer.shadowMap.enabled=true;b.appendChild(renderer.domElement);
  const resize=()=>{const w=b.clientWidth,h=b.clientHeight;if(w&&h){renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}};
  resize();addEventListener('resize',resize);setTimeout(resize,300);
  scene.add(new THREE.AmbientLight(0xffffff,.8));
  const sun=new THREE.DirectionalLight(0xfff2cc,.95);sun.position.set(10,18,7);sun.castShadow=true;scene.add(sun);
- const ground=new THREE.Mesh(new THREE.BoxGeometry(34,.5,34),new THREE.MeshLambertMaterial({color:0x2e7d32}));
+ const ground=new THREE.Mesh(new THREE.BoxGeometry(34,.5,34),new THREE.MeshLambertMaterial({color:cfg.ground}));
  ground.position.y=-.28;ground.receiveShadow=true;scene.add(ground);
  const colors=[0x2563eb,0xdb2777,0xf97316,0x7c3aed];
  ROUTES.forEach((r,ri)=>{
   for(let i=0;i<r.length-1;i++){const a=W(r[i]),c=W(r[i+1]),len=a.distanceTo(c),ang=Math.atan2(c.x-a.x,c.z-a.z);
-   const seg=new THREE.Mesh(new THREE.BoxGeometry(1.7,.14,len+.4),new THREE.MeshLambertMaterial({color:0xf5deb3}));
+   const seg=new THREE.Mesh(new THREE.BoxGeometry(1.7,.14,len+.4),new THREE.MeshLambertMaterial({color:cfg.path}));
    seg.position.copy(a).add(c).multiplyScalar(.5);seg.position.y=.03;seg.rotation.y=ang;scene.add(seg);
-   [-1,1].forEach(side=>{const hedge=new THREE.Mesh(new THREE.BoxGeometry(.45,1.25,len+.3),new THREE.MeshLambertMaterial({color:0x166534}));
+   [-1,1].forEach(side=>{const hedge=new THREE.Mesh(new THREE.BoxGeometry(.45,1.25,len+.3),new THREE.MeshLambertMaterial({color:cfg.hedge}));
     hedge.position.copy(seg.position).add(new THREE.Vector3(Math.cos(ang)*side*1.05,.6,-Math.sin(ang)*side*1.15));
     hedge.rotation.y=ang;hedge.castShadow=true;scene.add(hedge)})}
   r.forEach((pt,i)=>{if(i===r.length-1)return;const a=W(pt),isQ=QTILES.has(i);
@@ -173,7 +181,7 @@ function init3D(){if(renderer)return;const b=$('board');
  [[50,10],[50,90],[6,50],[94,50],[50,28],[50,72]].forEach(t=>{const a=W(t);
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,1,8),new THREE.MeshLambertMaterial({color:0x713f12}));
   trunk.position.set(a.x,.5,a.z);scene.add(trunk);
-  const top=new THREE.Mesh(new THREE.ConeGeometry(1,2.4,10),new THREE.MeshLambertMaterial({color:0x15803d}));
+  const top=new THREE.Mesh(new THREE.ConeGeometry(1,2.4,10),new THREE.MeshLambertMaterial({color:cfg.tree}));
   top.position.set(a.x,2.1,a.z);scene.add(top)});
  const shape=new THREE.Shape();
  for(let i=0;i<10;i++){const ang=i*Math.PI/5-Math.PI/2,rad=i%2?1.1:2.4,x=Math.cos(ang)*rad,y=Math.sin(ang)*rad;
