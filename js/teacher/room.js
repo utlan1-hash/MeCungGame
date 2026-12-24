@@ -11,7 +11,7 @@ function renderRoomOptions(){
 }
 function checkAllRoomSets(v){document.querySelectorAll('.roomSetCheck').forEach(x=>x.checked=v)}
 function checkAllRoomClasses(v){document.querySelectorAll('.roomClassCheck').forEach(x=>x.checked=v)}
-function createRoomLink(){
+async function createRoomLink(){
  if(!T.user)return alert('Đăng nhập lại nhé.');
  const setIdx=[...document.querySelectorAll('.roomSetCheck:checked')].map(x=>Number(x.value));
  if(!setIdx.length)return alert('Chọn ít nhất một bộ câu hỏi, hoặc bấm Chọn tất cả.');
@@ -24,8 +24,15 @@ function createRoomLink(){
  params.set('sets',allSets?'all':setIdx.join(','));
  if(classNames.length)params.set('classes',classNames.join(','));
  if(free)params.set('free','1');
- const link=location.origin+location.pathname.replace('teacher.html','index.html')+'?'+params.toString();
+ let code='';try{
+  for(let i=0;i<10;i++){code=String(Math.floor(100000+Math.random()*900000));
+   const ex=await db.collection('mazeRoomCodes').doc(code).get();if(!ex.exists)break}
+  await db.collection('mazeRoomCodes').doc(code).set({gvuid:T.user.uid,
+   sets:allSets?'all':setIdx,classes:classNames,free:free,createdAt:Date.now()});
+ }catch(e){return alert('Chưa lưu được mã phòng. Kiểm tra Firestore Rules có mazeRoomCodes chưa nhé.')}
+ const link=location.origin+location.pathname.replace('teacher.html','index.html')+'?roomcode='+code;
+ const rc=$('roomCodeOut');if(rc)rc.value=code;
  $('roomLink').value=link;$('roomLink').select();document.execCommand('copy');
- alert('Đã sao chép link phòng ('+(allSets?'tất cả':setIdx.length)+' bộ câu hỏi, '+
-  (classNames.length?classNames.length+' lớp':'')+(free?(classNames.length?' + chơi tự do':'chơi tự do'):'')+').');
+ alert('Mã phòng: '+code+'\nĐã sao chép link phòng ('+(allSets?'tất cả':setIdx.length)+' bộ câu hỏi, '+
+  (classNames.length?classNames.length+' lớp':'')+(free?(classNames.length?' + chơi tự do':'chơi tự do'):'')+').\nHọc sinh chỉ cần nhập mã '+code+' ở trang chủ.');
 }

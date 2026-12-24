@@ -9,7 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script></head><body>
 <header id="topBar"><span class="brand">⭐ Mê Cung Sao Vàng</span>
-<nav><button onclick="location.href='index.html'">🏠 Trang chủ</button>
+<nav><button onclick="location.href='index.html?home=1'">🏠 Trang chủ</button>
 <button onclick="showTab('classes')">🏫 Lớp học</button>
 <button onclick="showTab('bank')">📚 Ngân hàng câu hỏi</button>
 <button onclick="showTab('room')">➕ Tạo phòng</button>
@@ -88,6 +88,7 @@
 <button class="small gray" onclick="checkAllRoomClasses(false)">☐ Bỏ chọn lớp</button></div>
 <div id="roomClasses"></div>
 <button onclick="createRoomLink()">🔗 Tạo link phòng cho học sinh</button>
+<label>Mã phòng cho học sinh (6 số)</label><input id="roomCodeOut" readonly placeholder="Bấm Tạo link phòng để có mã" style="font-size:28px;text-align:center;letter-spacing:6px;font-weight:800">
 <input id="roomLink" readonly placeholder="Link phòng sẽ hiện ở đây"></section>
 </div></div>
 <script src="js/firebase-config.js"></script>

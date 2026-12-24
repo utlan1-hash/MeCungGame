@@ -5,14 +5,29 @@ async function loadTeacherByUid(uid){
  if(!d.exists){alert('Chưa thấy dữ liệu giáo viên của link này.');return false}
  gvTeacher=d.data();gvUid=uid;gvSets=gvTeacher.sets||[];return true;
 }
+async function enterRoomCode(){
+ const code=document.getElementById('roomCodeIn').value.trim();
+ const msg=document.getElementById('msg');
+ if(!/^\d{6}$/.test(code)){msg.innerHTML='<span class="err">Nhập mã phòng 6 số giáo viên cung cấp nhé.</span>';return}
+ msg.textContent='Đang vào phòng...';
+ try{
+  const d=await db.collection('mazeRoomCodes').doc(code).get();
+  if(!d.exists){msg.innerHTML='<span class="err">Mã phòng không đúng, kiểm tra lại nhé.</span>';return}
+  const r=d.data();
+  if(!await loadTeacherByUid(r.gvuid))return;
+  const idx=r.sets==='all'?gvSets.map((_,i)=>i):(r.sets||[]);
+  startWithSets(idx,r.classes||[],!!r.free);
+ }catch(e){msg.innerHTML='<span class="err">Không vào được phòng, kiểm tra mạng rồi thử lại.</span>'}
+}
 async function loadTeacherSets(){
- const email=document.getElementById('gvEmail').value.trim().toLowerCase();if(!email)return;
+ const el=document.getElementById('gvEmail'); if(!el)return;
+ const email=el.value.trim().toLowerCase();if(!email)return;
  const q=await db.collection('mazeTeachers').where('email','==',email).limit(1).get();
  if(q.empty){alert('Chưa thấy giáo viên với email này.');return}
  gvTeacher=q.docs[0].data();gvUid=q.docs[0].id;gvSets=gvTeacher.sets||[];
  const sel=document.getElementById('gvSet');
- sel.innerHTML=gvSets.map((x,i)=>'<option value="'+i+'">'+x.name+' ('+(x.questions||[]).length+' câu)</option>').join('');
- sel.classList.remove('hidden');document.getElementById('gvPlay').classList.remove('hidden');
+ if(sel){sel.innerHTML=gvSets.map((x,i)=>'<option value="'+i+'">'+x.name+' ('+(x.questions||[]).length+' câu)</option>').join('');
+ sel.classList.remove('hidden');const b=document.getElementById('gvPlay');if(b)b.classList.remove('hidden')}
 }
 function startWithSets(setIdx,classNames,free){
  const chosen=setIdx.map(i=>gvSets[i]).filter(Boolean);
@@ -40,14 +55,15 @@ function playTeacherSet(){
   const classNames=p.get('classes')?p.get('classes').split(',').filter(Boolean):[];
   startWithSets(idx,classNames,p.get('free')==='1');return;
  }
- startWithSets([Number(document.getElementById('gvSet').value)],[],true);
+ const s=document.getElementById('gvSet');startWithSets([s?Number(s.value):0],[],true);
 }
 window.addEventListener('load',async()=>{
  const p=new URLSearchParams(location.search);
+ if(p.get('home')){show('join');return}
  try{
   if(p.get('gvuid')){if(await loadTeacherByUid(p.get('gvuid')))playTeacherSet()}
+  else if(p.get('roomcode')){document.getElementById('roomCodeIn').value=p.get('roomcode');enterRoomCode()}
   else if(p.get('gv')){
-   document.getElementById('gvEmail').value=p.get('gv');
    await loadTeacherSets();
    if(p.get('set')!==null&&document.getElementById('gvSet'))document.getElementById('gvSet').value=p.get('set');
    playTeacherSet();
