@@ -7,12 +7,21 @@
 <button class="glass" onclick="location.href='index.html'">🏠 Trang chủ</button>
 <button class="glass" onclick="showTab('classes')">🏫 Tạo lớp</button>
 <button class="glass" onclick="showTab('bank')">📚 Ngân hàng câu hỏi</button>
-<button class="glass" onclick="showTab('room')">➕ Tạo phòng</button>
-</nav>
+<button class="glass" onclick="showTab('room')">➕ Tạo phòng</button></nav>
 <div class="wrap"><h1>⭐ GIÁO VIÊN ⭐</h1>
-<div id="loginBox" class="card"><h2>Đăng nhập / đăng ký bằng Google</h2>
-<p>Nhiều giáo viên cùng sử dụng, mỗi người lớp và bộ câu hỏi riêng, không ai sửa được của người khác.</p>
-<button class="big" onclick="loginGoogle()">🔐 Đăng nhập bằng Google</button></div>
+<div id="loginBox" class="card"><h2>👩‍🏫 Giáo viên đăng nhập</h2>
+<label>Tên tài khoản hoặc Gmail</label><input id="loginId" placeholder="Ví dụ: co.lan hoặc colan@gmail.com">
+<label>Mật khẩu</label><input id="loginPass" type="password" placeholder="Mật khẩu">
+<button class="big" onclick="loginTeacher()">🔐 Đăng nhập</button>
+<button class="big alt" onclick="forgotPass()">📧 Quên mật khẩu, gửi về Gmail</button>
+<button class="big blue" onclick="loginGoogle()">Đăng nhập / đăng ký bằng Gmail (Google)</button>
+<hr><h2>📝 Đăng ký lần đầu</h2>
+<p>Chỉ cần tạo tài khoản và mật khẩu, không cần xác thực. Thêm Gmail để hệ thống gửi thư đổi mật khẩu khi quên.</p>
+<label>Tên tài khoản</label><input id="regUser" placeholder="Ví dụ: co.lan">
+<label>Mật khẩu</label><input id="regPass" type="password" placeholder="Ít nhất 6 ký tự">
+<label>Địa chỉ Gmail</label><input id="regGmail" placeholder="Ví dụ: colan@gmail.com">
+<button class="big" onclick="registerTeacher()">✅ Đăng ký và vào hệ thống</button>
+<p id="authMsg"></p></div>
 <div id="panel" class="hidden">
 <div class="card"><h2 id="who"></h2><button class="alt" onclick="auth.signOut()">Đăng xuất</button></div>
 <div id="classes" class="card"><h2>🏫 Lớp học</h2><div id="classList"></div>
@@ -21,14 +30,13 @@
 <button class="big" onclick="createClass()">💾 Lưu lớp</button></div>
 <div id="bank" class="card hidden"><h2>📚 Ngân hàng câu hỏi</h2><div id="sets"></div>
 <h3>Tạo bộ mới</h3><input id="setName" placeholder="Tên bộ, ví dụ Toán 6 - Chương 1">
-<textarea id="bulk" rows="16" style="width:100%;padding:12px;border-radius:12px" placeholder="Câu 1: 2 + 3 = ?&#10;A. 4&#10;B. 5&#10;C. 6&#10;D. 7&#10;Đáp án: B&#10;&#10;Câu 2: Số nào là số chẵn? (nhiều đáp án)&#10;A. 2&#10;B. 3&#10;C. 4&#10;D. 5&#10;Đáp án: A, C&#10;&#10;Câu 3: 15 x 4 = ? (chỉ điền số)&#10;Đáp án: 60"></textarea>
-<p>Đủ 3 dạng: <b>1 đáp án</b> (Đáp án: B), <b>nhiều đáp án đúng</b> (Đáp án: A, C), <b>điền số</b> (không có A B C D, Đáp án: 60).</p>
+<textarea id="bulk" rows="16" style="width:100%;padding:12px;border-radius:12px" placeholder="Câu 1: 2 + 3 = ?&#10;A. 4&#10;B. 5&#10;C. 6&#10;D. 7&#10;Đáp án: B&#10;&#10;Câu 2: Số nào là số chẵn?&#10;A. 2&#10;B. 3&#10;C. 4&#10;D. 5&#10;Đáp án: A, C&#10;&#10;Câu 3: 15 x 4 = ? (chỉ điền số)&#10;Đáp án: 60"></textarea>
+<p>Đủ 3 dạng: <b>1 đáp án</b>, <b>nhiều đáp án đúng</b> (Đáp án: A, C), <b>điền số</b>.</p>
 <button class="big" onclick="createSet()">💾 Lưu bộ câu hỏi</button></div>
 <div id="room" class="card hidden"><h2>➕ Tạo phòng thi đấu</h2>
 <label>Bộ câu hỏi</label><select id="roomSet"></select>
 <label>Lớp</label><select id="roomClass"></select>
 <button class="big" onclick="createRoomLink()">🔗 Tạo link phòng cho học sinh</button>
-<input id="roomLink" readonly placeholder="Link phòng sẽ hiện ở đây">
-<p>Học sinh mở link, chọn tên trong lớp, tự tạo phòng 2-4 người và gửi mã phòng rủ bạn thi.</p></div>
+<input id="roomLink" readonly placeholder="Link phòng sẽ hiện ở đây"></div>
 </div></div>
 <script src="js/firebase-config.js"></script><script src="js/teacher.js"></script></body></html>
