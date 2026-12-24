@@ -1,5 +1,5 @@
 
-function renderRoomOptions(){
+function renderRoomOptions(){loadRoomHistory();
  $('roomSets').innerHTML=T.sets.map((x,i)=>
   '<label style="display:block;padding:8px;border:1.5px solid #fecaca;border-radius:10px;margin:6px 0;background:#fff7ed">'+
   '<input type="checkbox" class="roomSetCheck" value="'+i+'" style="width:auto"> <b>'+esc(x.name)+'</b> · '+(x.questions||[]).length+' câu</label>').join('')
@@ -28,11 +28,45 @@ async function createRoomLink(){
   for(let i=0;i<10;i++){code=String(Math.floor(100000+Math.random()*900000));
    const ex=await db.collection('mazeRoomCodes').doc(code).get();if(!ex.exists)break}
   await db.collection('mazeRoomCodes').doc(code).set({gvuid:T.user.uid,
-   sets:allSets?'all':setIdx,classes:classNames,free:free,createdAt:Date.now()});
+   sets:allSets?'all':setIdx,setNames:setIdx.map(i=>T.sets[i].name),classes:classNames,free:free,createdAt:Date.now()});
  }catch(e){return alert('Chưa lưu được mã phòng. Kiểm tra Firestore Rules có mazeRoomCodes chưa nhé.')}
  const link=location.origin+location.pathname.replace('teacher.html','index.html')+'?roomcode='+code;
  const rc=$('roomCodeOut');if(rc)rc.value=code;
  $('roomLink').value=link;$('roomLink').select();document.execCommand('copy');
+ loadRoomHistory();
  alert('Mã phòng: '+code+'\nĐã sao chép link phòng ('+(allSets?'tất cả':setIdx.length)+' bộ câu hỏi, '+
   (classNames.length?classNames.length+' lớp':'')+(free?(classNames.length?' + chơi tự do':'chơi tự do'):'')+').\nHọc sinh chỉ cần nhập mã '+code+' ở trang chủ.');
+}
+
+async function loadRoomHistory(){
+ const box=$('roomHistory'); if(!box||!T.user)return;
+ try{
+  const q=await db.collection('mazeRoomCodes').where('gvuid','==',T.user.uid).get();
+  const rows=q.docs.map(d=>({code:d.id,...d.data()}))
+   .sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if(!rows.length){box.innerHTML='<p>Chưa có phòng nào. Tạo phòng đầu tiên ở trên nhé.</p>';return}
+  box.innerHTML=rows.map(r=>{
+   const when=r.createdAt?new Date(r.createdAt).toLocaleString('vi-VN'):'';
+   const sets=(r.setNames&&r.setNames.length)?r.setNames.join(' + ')
+     :(r.sets==='all'?'Tất cả bộ câu hỏi':(r.sets||[]).map(i=>(T.sets[i]||{}).name||('Bộ '+(i+1))).join(' + '));
+   const cls=[...(r.classes||[]),...(r.free?['Chơi tự do']:[])].join(', ');
+   return '<div style="border:1.5px solid #fecaca;border-radius:12px;padding:10px;margin:8px 0;background:#fff7ed">'+
+    '<b style="font-size:24px;letter-spacing:4px">'+r.code+'</b> <span>'+when+'</span><br>'+
+    '📚 '+esc(sets)+'<br>🏫 '+esc(cls||'Chơi tự do')+'<br>'+
+    '<button class="small blue" onclick="copyRoomCode(\''+r.code+'\')">📋 Sao chép mã</button> '+
+    '<button class="small green" onclick="copyRoomLink(\''+r.code+'\')">🔗 Sao chép link</button> '+
+    '<button class="small gray" onclick="deleteRoomCode(\''+r.code+'\')">🗑 Xoá mã này</button></div>';
+  }).join('');
+ }catch(e){box.innerHTML='<p>Chưa tải được lịch sử ('+esc(e.code||e.message)+'). Kiểm tra Firestore Rules nhé.</p>'}
+}
+function copyText(t){const i=document.createElement('input');i.value=t;document.body.appendChild(i);
+ i.select();document.execCommand('copy');i.remove()}
+function copyRoomCode(code){copyText(code);const o=$('roomCodeOut');if(o)o.value=code;alert('Đã sao chép mã phòng '+code)}
+function copyRoomLink(code){
+ const link=location.origin+location.pathname.replace('teacher.html','index.html')+'?roomcode='+code;
+ copyText(link);const o=$('roomLink');if(o)o.value=link;
+ const c=$('roomCodeOut');if(c)c.value=code;alert('Đã sao chép link phòng '+code)}
+async function deleteRoomCode(code){
+ if(!confirm('Xoá mã phòng '+code+'? Học sinh sẽ không vào bằng mã này nữa.'))return;
+ await db.collection('mazeRoomCodes').doc(code).delete();loadRoomHistory();
 }

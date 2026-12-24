@@ -89,7 +89,10 @@
 <div id="roomClasses"></div>
 <button onclick="createRoomLink()">🔗 Tạo link phòng cho học sinh</button>
 <label>Mã phòng cho học sinh (6 số)</label><input id="roomCodeOut" readonly placeholder="Bấm Tạo link phòng để có mã" style="font-size:28px;text-align:center;letter-spacing:6px;font-weight:800">
-<input id="roomLink" readonly placeholder="Link phòng sẽ hiện ở đây"></section>
+<input id="roomLink" readonly placeholder="Link phòng sẽ hiện ở đây">
+<hr><h3>🕘 Lịch sử tạo phòng</h3>
+<button class="small blue" onclick="loadRoomHistory()">🔄 Tải lại lịch sử</button>
+<div id="roomHistory"><p>Đang tải các mã phòng cũ...</p></div></section>
 </div></div>
 <script src="js/firebase-config.js"></script>
 <script src="js/teacher/state.js"></script><script src="js/teacher/auth.js"></script>
