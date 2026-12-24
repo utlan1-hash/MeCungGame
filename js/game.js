@@ -146,33 +146,23 @@ function makeKid(color){const g=new THREE.Group();const mat=c=>new THREE.MeshPho
   const m=new THREE.Mesh(new THREE.CylinderGeometry(.11,.10,len,10),mat(c));m.position.y=-len/2;piv.add(m);g.add(piv);return piv};
  g.userData.armL=limb(-.42,1.22,.62,0xffe0bd);g.userData.armR=limb(.42,1.22,.62,0xffe0bd);
  g.userData.legL=limb(-.17,.60,.60,0x334155);g.userData.legR=limb(.17,.60,.60,0x334155);
- [-.13,.13].forEach(x=>{const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),mat(0x1e293b));eye.position.set(x,1.68,.31);g.add(eye);
-  const cheek=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),mat(0xfda4af));cheek.position.set(x*1.7,1.55,.28);g.add(cheek)});
- const scarf=new THREE.Mesh(new THREE.TorusGeometry(.30,.09,10,20),mat(0xffffff));scarf.position.y=1.34;scarf.rotation.x=Math.PI/2;g.add(scarf);
  const pack=new THREE.Mesh(new THREE.BoxGeometry(.45,.55,.22),mat(0xf59e0b));pack.position.set(0,1.02,-.36);g.add(pack);return g}
 function init3D(){if(renderer)return;const b=$('board');
- const THEMES=[{sky:0x87ceeb,ground:0x2e7d32,hedge:0x166534,path:0xf5deb3,prop:0xf472b6},
- {sky:0xfde68a,ground:0xd97706,hedge:0x92400e,path:0xfff7ed,prop:0x38bdf8},
- {sky:0xbae6fd,ground:0xe0f2fe,hedge:0x7dd3fc,path:0xffffff,prop:0xf472b6},
- {sky:0x312e81,ground:0x4c1d95,hedge:0x7c3aed,path:0xede9fe,prop:0xfacc15},
- {sky:0x67e8f9,ground:0x0e7490,hedge:0x155e75,path:0xecfeff,prop:0xfb7185},
- {sky:0xfbcfe8,ground:0xf9a8d4,hedge:0xec4899,path:0xfff1f2,prop:0xffffff}];
- const TH=THEMES[((curLevel||1)-1)%THEMES.length];window.__TH=TH;
- scene=new THREE.Scene();scene.background=new THREE.Color(TH.sky);scene.fog=new THREE.Fog(TH.sky,26,55);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,26,55);
  camera=new THREE.PerspectiveCamera(55,16/10,.1,120);camPos=new THREE.Vector3(0,9,16);
  renderer=new THREE.WebGLRenderer({antialias:true});renderer.shadowMap.enabled=true;b.appendChild(renderer.domElement);
  const resize=()=>{const w=b.clientWidth,h=b.clientHeight;if(w&&h){renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}};
  resize();addEventListener('resize',resize);setTimeout(resize,300);
  scene.add(new THREE.AmbientLight(0xffffff,.8));
  const sun=new THREE.DirectionalLight(0xfff2cc,.95);sun.position.set(10,18,7);sun.castShadow=true;scene.add(sun);
- const ground=new THREE.Mesh(new THREE.BoxGeometry(34,.5,34),new THREE.MeshLambertMaterial({color:TH.ground}));
+ const ground=new THREE.Mesh(new THREE.BoxGeometry(34,.5,34),new THREE.MeshLambertMaterial({color:0x2e7d32}));
  ground.position.y=-.28;ground.receiveShadow=true;scene.add(ground);
  const colors=[0x2563eb,0xdb2777,0xf97316,0x7c3aed];
  ROUTES.forEach((r,ri)=>{
   for(let i=0;i<r.length-1;i++){const a=W(r[i]),c=W(r[i+1]),len=a.distanceTo(c),ang=Math.atan2(c.x-a.x,c.z-a.z);
-   const seg=new THREE.Mesh(new THREE.BoxGeometry(1.7,.14,len+.4),new THREE.MeshLambertMaterial({color:TH.path}));
+   const seg=new THREE.Mesh(new THREE.BoxGeometry(1.7,.14,len+.4),new THREE.MeshLambertMaterial({color:0xf5deb3}));
    seg.position.copy(a).add(c).multiplyScalar(.5);seg.position.y=.03;seg.rotation.y=ang;scene.add(seg);
-   [-1,1].forEach(side=>{const hedge=new THREE.Mesh(new THREE.BoxGeometry(.45,1.25,len+.3),new THREE.MeshLambertMaterial({color:TH.hedge}));
+   [-1,1].forEach(side=>{const hedge=new THREE.Mesh(new THREE.BoxGeometry(.45,1.25,len+.3),new THREE.MeshLambertMaterial({color:0x166534}));
     hedge.position.copy(seg.position).add(new THREE.Vector3(Math.cos(ang)*side*1.05,.6,-Math.sin(ang)*side*1.15));
     hedge.rotation.y=ang;hedge.castShadow=true;scene.add(hedge)})}
   r.forEach((pt,i)=>{if(i===r.length-1)return;const a=W(pt),isQ=QTILES.has(i);
@@ -192,23 +182,9 @@ function init3D(){if(renderer)return;const b=$('board');
  const star=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.5,bevelEnabled:true,bevelSize:.1,bevelThickness:.1}),
   new THREE.MeshPhongMaterial({color:0xfacc15,emissive:0x664d00}));
  star.position.set(0,2.4,-.25);star.name='star';scene.add(star);
- const glow=new THREE.PointLight(0xfacc15,1.4,18);glow.position.set(0,3.5,0);glow.name='glow';scene.add(glow);
- let seed=curLevel*997;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
- for(let i=0;i<130;i++){const x=(rnd()-.5)*30,z=(rnd()-.5)*30;if(Math.abs(x)<2&&Math.abs(z)<2)continue;
-  const f=new THREE.Mesh(new THREE.OctahedronGeometry(.13+rnd()*.16),
-   new THREE.MeshPhongMaterial({color:[TH.prop,0xfacc15,0xffffff,0x38bdf8][i%4],emissive:0x333333,shininess:90}));
-  f.position.set(x,.35+rnd()*.5,z);f.name='spark';scene.add(f)}
- for(let i=0;i<7;i++){const cl=new THREE.Group();
-  for(let k=0;k<4;k++){const s=new THREE.Mesh(new THREE.SphereGeometry(.7+rnd()*.7,14,10),
-   new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.92}));
-   s.position.set(k*.9-1.3,rnd()*.3,rnd()*.5);cl.add(s)}
-  cl.position.set((rnd()-.5)*34,8+rnd()*4,(rnd()-.5)*34);cl.name='cloud';scene.add(cl)}
  let last=performance.now();
  (function animate(t){requestAnimationFrame(animate);const dt=Math.min(.05,(t-last)/1000);last=t;
   const st=scene.getObjectByName('star');if(st){st.rotation.y=t*.001;st.position.y=2.4+Math.sin(t*.002)*.25}
-  scene.traverse(o=>{if(o.name==='spark'){o.rotation.y=t*.002+o.position.x;o.position.y+=Math.sin(t*.003+o.position.x*3)*.0015}
-   if(o.name==='cloud'){o.position.x+=dt*.35;if(o.position.x>20)o.position.x=-20}
-   if(o.name==='glow')o.intensity=1.2+Math.sin(t*.004)*.5});
   pawns3d.forEach(pw=>{const u=pw.userData;let walking=false;
    if(u.queue.length){const target=u.queue[0],dir=target.clone().sub(pw.position);dir.y=0;const dist=dir.length();
     if(dist<.12)u.queue.shift();else{walking=true;dir.normalize();

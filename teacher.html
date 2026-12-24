@@ -1,42 +1,90 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Giáo viên · Mê Cung Sao Vàng</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/home.css">
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giáo viên · Mê Cung Sao Vàng</title>
+<link rel="stylesheet" href="css/teacher-base.css"><link rel="stylesheet" href="css/teacher-header.css">
+<link rel="stylesheet" href="css/teacher-auth.css"><link rel="stylesheet" href="css/teacher-classes.css">
+<link rel="stylesheet" href="css/teacher-bank.css">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
-<nav class="topbar">
-<button class="glass" onclick="location.href='index.html'">🏠 Trang chủ</button>
-<button class="glass" onclick="showTab('classes')">🏫 Tạo lớp</button>
-<button class="glass" onclick="showTab('bank')">📚 Ngân hàng câu hỏi</button>
-<button class="glass" onclick="showTab('room')">➕ Tạo phòng</button></nav>
-<div class="wrap"><h1>⭐ GIÁO VIÊN ⭐</h1>
-<div id="loginBox" class="card"><h2>👩‍🏫 Giáo viên đăng nhập</h2>
-<label>Tên tài khoản hoặc Gmail</label><input id="loginId" placeholder="Ví dụ: co.lan hoặc colan@gmail.com">
-<label>Mật khẩu</label><input id="loginPass" type="password" placeholder="Mật khẩu">
-<button class="big" onclick="loginTeacher()">🔐 Đăng nhập</button>
-<button class="big alt" onclick="forgotPass()">📧 Quên mật khẩu, gửi về Gmail</button>
-<button class="big blue" onclick="loginGoogle()">Đăng nhập / đăng ký bằng Gmail (Google)</button>
-<hr><h2>📝 Đăng ký lần đầu</h2>
-<p>Chỉ cần tạo tài khoản và mật khẩu, không cần xác thực. Thêm Gmail để hệ thống gửi thư đổi mật khẩu khi quên.</p>
-<label>Tên tài khoản</label><input id="regUser" placeholder="Ví dụ: co.lan">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script></head><body>
+<header id="topBar"><span class="brand">⭐ Mê Cung Sao Vàng</span>
+<nav><button onclick="location.href='index.html'">🏠 Trang chủ</button>
+<button onclick="showTab('classes')">🏫 Lớp học</button>
+<button onclick="showTab('bank')">📚 Ngân hàng câu hỏi</button>
+<button onclick="showTab('room')">➕ Tạo phòng</button>
+<button onclick="showTab('profile')">👤 Hồ sơ</button></nav>
+<div id="userBox" class="hidden"><span id="displayNameTop"></span>
+<button id="logoutBtn" onclick="auth.signOut()">Đăng xuất</button></div></header>
+
+<div id="authCard" class="card">
+<div id="loginFrame"><h2>👩‍🏫 Giáo viên đăng nhập</h2>
+<label>Tên đăng nhập hoặc Gmail</label><input id="loginId" placeholder="co.lan hoặc colan@gmail.com">
+<label>Mật khẩu</label><input id="loginPass" type="password" onkeydown="if(event.key==='Enter')loginTeacher()">
+<button style="width:100%" onclick="loginTeacher()">🔐 Đăng nhập</button>
+<div class="row" style="margin-top:10px"><button class="blue" onclick="loginGoogle()">Đăng nhập bằng Gmail</button>
+<button class="green" onclick="showRegister()">📝 Đăng ký mới</button></div>
+<button class="gray" style="width:100%;margin-top:10px" onclick="forgotPass()">📧 Quên mật khẩu, gửi về Gmail</button></div>
+<div id="registerFrame" class="hidden"><h2>📝 Đăng ký tài khoản giáo viên</h2>
+<p>Đăng ký lần đầu không cần xác thực. Gmail dùng để nhận thư đổi mật khẩu.</p>
+<label>Tên hiển thị</label><input id="regDisplayName" placeholder="Cô Lan">
+<label>Tên đăng nhập</label><input id="regUser" placeholder="co.lan">
 <label>Mật khẩu</label><input id="regPass" type="password" placeholder="Ít nhất 6 ký tự">
-<label>Địa chỉ Gmail</label><input id="regGmail" placeholder="Ví dụ: colan@gmail.com">
-<button class="big" onclick="registerTeacher()">✅ Đăng ký và vào hệ thống</button>
+<label>Địa chỉ Gmail</label><input id="regGmail" placeholder="colan@gmail.com">
+<button class="green" style="width:100%" onclick="registerTeacher()">✅ Đăng ký và vào hệ thống</button>
+<button class="gray" style="width:100%;margin-top:10px" onclick="showLogin()">← Đã có tài khoản, quay lại đăng nhập</button></div>
 <p id="authMsg"></p></div>
-<div id="panel" class="hidden">
-<div class="card"><h2 id="who"></h2><button class="alt" onclick="auth.signOut()">Đăng xuất</button></div>
-<div id="classes" class="card"><h2>🏫 Lớp học</h2><div id="classList"></div>
-<h3>Tạo lớp mới</h3><input id="className" placeholder="Tên lớp, ví dụ 6A1">
-<textarea id="students" rows="8" style="width:100%;padding:12px;border-radius:12px" placeholder="Danh sách học sinh, mỗi em một dòng"></textarea>
-<button class="big" onclick="createClass()">💾 Lưu lớp</button></div>
-<div id="bank" class="card hidden"><h2>📚 Ngân hàng câu hỏi</h2><div id="sets"></div>
-<h3>Tạo bộ mới</h3><input id="setName" placeholder="Tên bộ, ví dụ Toán 6 - Chương 1">
-<textarea id="bulk" rows="16" style="width:100%;padding:12px;border-radius:12px" placeholder="Câu 1: 2 + 3 = ?&#10;A. 4&#10;B. 5&#10;C. 6&#10;D. 7&#10;Đáp án: B&#10;&#10;Câu 2: Số nào là số chẵn?&#10;A. 2&#10;B. 3&#10;C. 4&#10;D. 5&#10;Đáp án: A, C&#10;&#10;Câu 3: 15 x 4 = ? (chỉ điền số)&#10;Đáp án: 60"></textarea>
-<p>Đủ 3 dạng: <b>1 đáp án</b>, <b>nhiều đáp án đúng</b> (Đáp án: A, C), <b>điền số</b>.</p>
-<button class="big" onclick="createSet()">💾 Lưu bộ câu hỏi</button></div>
-<div id="room" class="card hidden"><h2>➕ Tạo phòng thi đấu</h2>
+
+<div class="wrap"><div id="panel" class="hidden">
+<section id="profile" class="card hidden"><h2>👤 Hồ sơ giáo viên</h2><p id="profileInfo"></p>
+<label>Tên hiển thị (hiện cạnh nút Đăng xuất góc phải trên)</label>
+<input id="displayNameInput"><button onclick="saveDisplayName()">💾 Lưu tên hiển thị</button></section>
+
+<section id="classes" class="card"><h2>🏫 Lớp học</h2><div id="classList"></div>
+<h3>Tạo lớp mới</h3><div class="row"><input id="className" placeholder="Tên lớp, ví dụ 6A1">
+<input id="classNote" placeholder="Ghi chú lớp"></div>
+<textarea id="studentsBulk" rows="5" placeholder="Học sinh ban đầu, mỗi em một dòng"></textarea>
+<button class="green" onclick="createClass()">➕ Tạo lớp</button><hr><div id="studentBox"></div>
+<h3>Thêm / sửa học sinh</h3><div class="row"><input id="stName" placeholder="Họ tên">
+<input id="stCode" placeholder="Mã học sinh"><input id="stNote" placeholder="Ghi chú"></div>
+<button id="addStudentBtn" onclick="addStudent()">➕ Thêm học sinh</button>
+<h3>Thêm hàng loạt học sinh</h3><textarea id="studentsBulk2" rows="5" placeholder="Mỗi em một dòng"></textarea>
+<div class="row"><button class="blue" onclick="addStudentsBulk()">➕ Thêm hàng loạt</button>
+<button class="gray" onclick="downloadClassList()">⬇️ Tải danh sách lớp</button></div></section>
+
+<section id="bank" class="card hidden"><h2>📚 Ngân hàng câu hỏi</h2><div id="setList"></div>
+<div class="row"><input id="setName" placeholder="Tên bộ mới"><button class="green" onclick="createSet()">➕ Tạo bộ</button></div>
+<hr><div id="questionBox"></div><h3>Thêm / sửa một câu hỏi</h3>
+<label>Dạng câu hỏi</label><select id="qType"><option value="single">Trắc nghiệm 1 đáp án đúng</option>
+<option value="multiple">Trắc nghiệm nhiều đáp án đúng</option><option value="fill">Điền số</option></select>
+<textarea id="qText" rows="3" placeholder="Nội dung câu hỏi"></textarea>
+<div class="row"><input id="qA" placeholder="A. ..."><input id="qB" placeholder="B. ..."></div>
+<div class="row"><input id="qC" placeholder="C. ..."><input id="qD" placeholder="D. ..."></div>
+<label>Đáp án đúng (1 đáp án)</label><select id="qCorrectSingle">
+<option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+<label>Đáp án đúng (nhiều đáp án, tick ô đúng)</label><div class="row">
+<label><input type="checkbox" id="qCorrect0" style="width:auto"> A</label>
+<label><input type="checkbox" id="qCorrect1" style="width:auto"> B</label>
+<label><input type="checkbox" id="qCorrect2" style="width:auto"> C</label>
+<label><input type="checkbox" id="qCorrect3" style="width:auto"> D</label></div>
+<label>Đáp án số (điền số)</label><input id="qAnswerFill" placeholder="60">
+<button id="addQuestionBtn" onclick="addQuestion()">➕ Thêm câu hỏi</button>
+<h3>Thêm hàng loạt bằng cách dán</h3>
+<textarea id="bulkText" rows="12" placeholder="Câu 1: 2 + 3 = ?&#10;A. 4&#10;B. 5&#10;C. 6&#10;D. 7&#10;Đáp án: B"></textarea>
+<button class="blue" onclick="addQuestionsBulkText(document.getElementById('bulkText').value)">➕ Thêm hàng loạt</button>
+<h3>Thêm câu hỏi từ file .docx mẫu</h3>
+<p>File Word soạn theo mẫu: Câu 1: ... / A. ... / B. ... / C. ... / D. ... / Đáp án: B</p>
+<input type="file" accept=".docx" onchange="importDocx(this)"></section>
+
+<section id="room" class="card hidden"><h2>➕ Tạo phòng thi đấu</h2>
 <label>Bộ câu hỏi</label><select id="roomSet"></select>
 <label>Lớp</label><select id="roomClass"></select>
-<button class="big" onclick="createRoomLink()">🔗 Tạo link phòng cho học sinh</button>
-<input id="roomLink" readonly placeholder="Link phòng sẽ hiện ở đây"></div>
+<button onclick="createRoomLink()">🔗 Tạo link phòng cho học sinh</button>
+<input id="roomLink" readonly></section>
 </div></div>
-<script src="js/firebase-config.js"></script><script src="js/teacher.js"></script></body></html>
+<script src="js/firebase-config.js"></script>
+<script src="js/teacher/state.js"></script><script src="js/teacher/auth.js"></script>
+<script src="js/teacher/profile.js"></script><script src="js/teacher/classes.js"></script>
+<script src="js/teacher/question-bank.js"></script><script src="js/teacher/docx-import.js"></script>
+<script src="js/teacher/room.js"></script><script src="js/teacher/main.js"></script>
+</body></html>
