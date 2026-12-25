@@ -517,4 +517,125 @@ body.logged-in #gvLogin{display:none!important}
  setInterval(refresh,600);refresh(true);
 })();
 </script>
+
+<style>
+#sharedMusic{max-height:230px;overflow-y:auto;border:1.5px solid #cbd5e1;border-radius:12px;
+ padding:6px;margin:6px 0 12px;background:rgba(255,255,255,.55)}
+#sharedMusic button{display:block;width:100%;text-align:left;margin:3px 0;padding:11px 14px;
+ border-radius:10px;border:1.5px solid #cbd5e1;background:rgba(255,255,255,.75);
+ color:#0f172a;cursor:pointer;font:inherit}
+#sharedMusic button.sel{background:#dbeafe;border-color:#2563eb;font-weight:800}
+</style>
+<script>
+/* Nhạc dùng chung cho tất cả giáo viên: tự đọc thư mục music trên GitHub */
+(function(){
+ var sel=document.getElementById('music');if(!sel)return;
+ var lab=document.createElement('label');
+ lab.textContent='🎵 Nhạc dùng chung cho tất cả giáo viên (hiện 5 bài, cuộn để xem thêm)';
+ var box=document.createElement('div');box.id='sharedMusic';
+ box.innerHTML='<p class="small">Đang đọc thư mục music...</p>';
+ sel.parentNode.insertBefore(lab,sel.nextSibling);
+ sel.parentNode.insertBefore(box,lab.nextSibling);
+ function mark(){box.querySelectorAll('button').forEach(function(b){
+  b.classList.toggle('sel',b.dataset.v===sel.value)})}
+ sel.addEventListener('change',mark);
+ fetch('https://api.github.com/repos/utlan1-hash/gametoan/contents/music?t='+Date.now(),
+  {cache:'no-store'}).then(function(r){return r.ok?r.json():[]}).then(function(list){
+  var files=(Array.isArray(list)?list:[]).filter(function(f){
+   return f.type==='file'&&/\.(mp3|wav|ogg|m4a)$/i.test(f.name)});
+  if(!files.length){box.innerHTML='<p class="small">Chưa có nhạc trong thư mục music. '+
+   'Đưa file nhạc vào thư mục music là ở đây tự hiện thêm.</p>';return}
+  box.innerHTML='';
+  files.forEach(function(f){
+   var url=f.download_url||('https://raw.githubusercontent.com/utlan1-hash/gametoan/main/music/'+
+    encodeURIComponent(f.name));
+   var val='custom:'+url;
+   if(!sel.querySelector('option[value="'+CSS.escape(val)+'"]')){
+    var o=document.createElement('option');o.value=val;
+    o.textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');sel.appendChild(o)}
+   var b=document.createElement('button');b.type='button';b.dataset.v=val;
+   b.textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');
+   b.onclick=function(){sel.value=val;mark()};
+   box.appendChild(b)});
+  try{if(myData&&myData.settings&&myData.settings.musicTrack)
+   sel.value=myData.settings.musicTrack}catch(e){}
+  mark();
+ }).catch(function(){box.innerHTML='<p class="small">Chưa đọc được thư mục music, thử tải lại trang.</p>'});
+ setInterval(mark,800);
+})();
+</script>
+
+<style>
+#roomSets{border:1.5px solid #cbd5e1;border-radius:12px;padding:8px;margin:6px 0 12px;
+ background:rgba(255,255,255,.55);max-height:230px;overflow-y:auto}
+#roomSets label{display:flex;gap:10px;align-items:center;padding:10px 12px;margin:3px 0;
+ border:1.5px solid #cbd5e1;border-radius:10px;background:rgba(255,255,255,.75);color:#0f172a;cursor:pointer}
+#roomSets input{width:auto}
+</style>
+<script>
+/* Áp mã tạo phòng: games/Ten-Game.html?code=MAGV&sets=id1,id2 */
+(function(){
+ var active=document.getElementById('activeSet');
+ var gameSel=document.getElementById('assignedGame');
+ var link=document.getElementById('studentLink');
+ if(!active||!gameSel||!link)return;
+ active.style.display='none';
+ var box=document.createElement('div');box.id='roomSets';
+ active.parentNode.insertBefore(box,active.nextSibling);
+ var hint=document.createElement('p');hint.className='small';
+ hint.textContent='Tích một hoặc nhiều bộ để trộn vào cùng một phòng.';
+ box.parentNode.insertBefore(hint,box.nextSibling);
+ function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function checkedIds(){return [].map.call(
+  box.querySelectorAll('input:checked'),function(i){return i.value})}
+ function buildLink(){
+  var ids=checkedIds();
+  if(ids.length)active.value=ids[0];
+  var base=location.href.split(/[?#]/)[0].replace(/index\.html$/,'');
+  if(!gameSel.value){link.value='';return}
+  link.value=base+gameSel.value+'?code='+(me?me.gameCode:'')+
+   (ids.length?'&sets='+ids.join(','):'');
+ }
+ window.updateStudentLink=buildLink;
+ window.copyStudentLink=function(){buildLink();link.select();
+  if(navigator.clipboard)navigator.clipboard.writeText(link.value);
+  else document.execCommand('copy');
+  var m=document.getElementById('smsg');
+  if(m)m.innerHTML='<span class="ok">Đã sao chép link phòng: '+esc(link.value)+'</span>'};
+ gameSel.addEventListener('change',buildLink);
+ var sig='';
+ function refresh(){
+  var d=null;try{d=myData}catch(e){}
+  if(!d)return;
+  var s2=JSON.stringify(d.sets.map(function(x){return[x.id,x.name,x.questions.length]}));
+  if(s2!==sig){sig=s2;
+   var keep=checkedIds();
+   if(!keep.length)keep=(d.activeSetIds&&d.activeSetIds.length?d.activeSetIds:
+    (d.activeSetId?[String(d.activeSetId)]:[])).map(String);
+   box.innerHTML=d.sets.length?d.sets.map(function(x){
+    return '<label><input type="checkbox" value="'+x.id+'"'+
+     (keep.indexOf(String(x.id))>=0?' checked':'')+'> <span><b>'+esc(x.name)+
+     '</b> · '+x.questions.length+' câu</span></label>'}).join(''):
+    '<p class="small">Chưa có bộ câu hỏi nào.</p>';
+   box.querySelectorAll('input').forEach(function(i){
+    i.addEventListener('change',buildLink)})}
+  if(gameSel.options.length<=1&&window.loadAssignedGames)loadAssignedGames();
+  buildLink();
+ }
+ var oldSave=window.saveSettings;
+ window.saveSettings=async function(open){
+  var ids=checkedIds().map(Number);
+  if(ids.length)active.value=ids[0];
+  await oldSave(open);
+  myData.activeSetIds=ids;
+  myData.settings.assignedGame=gameSel.value;
+  await saveData();buildLink();
+  var m=document.getElementById('smsg');
+  if(m&&open)m.innerHTML='<span class="ok">Đã áp mã tạo phòng và MỞ game. '+
+   'Gửi link này cho học sinh: '+esc(link.value)+'</span>';
+ };
+ setInterval(refresh,700);refresh();
+})();
+</script>
 </body></html>
