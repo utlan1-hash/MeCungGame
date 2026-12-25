@@ -71,6 +71,7 @@ function playTeacherSet(){
 }
 window.addEventListener('load',async()=>{
  const p=new URLSearchParams(location.search);
+ if(!p.get('home')&&typeof restoreSession==='function'&&await restoreSession())return;
  if(p.get('home')){show('join');return}
  try{
   if(p.get('gvuid')){if(await loadTeacherByUid(p.get('gvuid')))playTeacherSet()}

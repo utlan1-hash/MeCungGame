@@ -87,13 +87,34 @@ async function joinRoom(){roomCode=$('roomIn').value.trim();
    if(!snap.exists)throw 'Không thấy phòng này.';
    const r=snap.data();
    if(r.username&&game.username&&r.username!==game.username)throw 'Phòng này của giáo viên khác, vào bằng mã phòng của giáo viên mình trước nhé.';
+   if(r.players.some(p=>p.id===me.id)){
+    tx.update(ref,{players:r.players.map(p=>p.id===me.id?{...p,left:false,lastSeen:Date.now()}:p)});return}
    if(r.status!=='waiting')throw 'Ván đã bắt đầu rồi.';
    if(r.players.length>=r.capacity)throw 'Phòng đã đủ người.';
    if(r.players.some(p=>p.name===me.name&&p.className===me.className))throw 'Tên này đã có trong phòng.';
    tx.update(ref,{players:[...r.players,{...me,pos:0,correct:0,wrong:0,lastSeen:Date.now()}]})});
   listen();
  }catch(e){$('lmsg').innerHTML='<span class="err">'+(e&&e.code?e.code+': '+e.message:e)+'</span>'}}
-function listen(){if(unsub)unsub();unsub=roomRef().onSnapshot(s=>{if(s.exists){room=s.data();render()}})}
+function saveSession(){try{localStorage.setItem('mazeSession',JSON.stringify(
+ {roomCode,me,game,teacherRoomCode:window.teacherRoomCode||'',at:Date.now()}))}catch(e){}}
+function listen(){saveSession();if(unsub)unsub();
+ unsub=roomRef().onSnapshot(s=>{if(s.exists){room=s.data();
+  if(room.status==='finished')localStorage.removeItem('mazeSession');
+  render()}})}
+async function restoreSession(){let s=null;
+ try{s=JSON.parse(localStorage.getItem('mazeSession')||'null')}catch(e){}
+ if(!s||!s.roomCode||!s.me||!s.game)return false;
+ if(Date.now()-(s.at||0)>6*3600*1000){localStorage.removeItem('mazeSession');return false}
+ try{roomCode=s.roomCode;me=s.me;game=s.game;
+  if(s.teacherRoomCode)window.teacherRoomCode=s.teacherRoomCode;
+  const snap=await roomRef().get();if(!snap.exists)return false;
+  const r=snap.data();
+  if(!r.players.some(p=>p.id===me.id))return false;
+  if(r.status==='finished'){localStorage.removeItem('mazeSession');return false}
+  await roomRef().update({players:r.players.map(p=>
+   p.id===me.id?{...p,left:false,lastSeen:Date.now()}:p)});
+  $('hello').textContent=me.name;listen();return true;
+ }catch(e){console.warn(e);return false}}
 function inviteLink(){const qp=new URLSearchParams(location.search);
  const p=new URLSearchParams();
  const trc=window.teacherRoomCode||qp.get('roomcode');
@@ -148,12 +169,9 @@ async function leaveGame(){if(!confirm('Thoát game? Em sẽ bị loại khỏi 
   const players=r.players.map(p=>({...p}));
   players.forEach(p=>{if(p.id===me.id)p.left=true});
   tx.update(ref,recalcAfterLeave(r,players))})}catch(e){}
- location.href='index.html?home=1'}
-window.addEventListener('pagehide',()=>{if(room&&me&&room.status==='playing'){
- try{const players=room.players.map(p=>p.id===me.id?{...p,left:true}:p);
-  roomRef().update(recalcAfterLeave(room,players))}catch(e){}}});
+ localStorage.removeItem('mazeSession');location.href='index.html?home=1'}
 async function startRoom(){if(!room.spinAt){alert('Quay vòng quay chọn người đi trước đã nhé!');return}
- await roomRef().update({status:'playing',startedAt:Date.now(),phase:'roll',pendingQ:0})}
+ await roomRef().update({status:'playing',startedAt:Date.now(),phase:'roll',pendingQ:0,players:room.players.map(p=>({...p,lastSeen:Date.now()}))})}
 
 
 
@@ -282,12 +300,12 @@ function playersHtml(){return '<div style="font-weight:900;margin:4px 0">🌀 M�
  room.players.map((p,i)=>`<div class="player ${room.status==='playing'&&room.turn===i?'turn':''}">${AVATARS[i]} <b>${p.name}</b> · Ô ${p.pos}/${PATH.length-1} · ⭐${p.points||0} điểm · ✅${p.correct} ❌${p.wrong}${p.cups?' · 🏆'+p.cups+' cúp':''}${p.left?' · 🚪Bỏ cuộc':''}</div>`).join('')}
 function nextActive(players,from){for(let k=1;k<=players.length;k++){const i=(from+k)%players.length;
  if(!players[i].left&&!players[i].finished)return i}return from}
-setInterval(async()=>{if(!room||!me||room.status!=='playing')return;
+setInterval(async()=>{if(!room||!me||room.status==='finished')return;
  try{await db.runTransaction(async tx=>{const ref=roomRef(),snap=await tx.get(ref);if(!snap.exists)return;
-  const r=snap.data();if(r.status!=='playing')return;
+  const r=snap.data();if(r.status==='finished')return;
   const players=r.players.map(p=>({...p}));let changed=false;
   players.forEach(p=>{if(p.id===me.id){p.lastSeen=Date.now();changed=true}
-   else if(p.lastSeen&&Date.now()-p.lastSeen>25000&&!p.left){p.left=true;changed=true}});
+   else if(r.status==='playing'&&Date.now()-(r.startedAt||0)>30000&&p.lastSeen&&Date.now()-p.lastSeen>25000&&!p.left){p.left=true;changed=true}});
   if(!changed)return;
   tx.update(ref,recalcAfterLeave(r,players))})}catch(e){}},5000);
 setInterval(()=>{const b=$('unstickBtn');if(!b)return;
