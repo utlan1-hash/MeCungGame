@@ -369,9 +369,10 @@ async function judge(ok){if(!myTurn()||room.phase!=='question')return;
    let bonusQ=0; // đi thêm nhờ đúng không hỏi tiếp, hết lượt là chuyển người
    const leftQ=Math.max(0,(r.pendingQ||1)-1)+bonusQ;
    let upd={players,pendingQ:leftQ,moveAt:Date.now()};
-   if(leftQ>0&&p.pos<PATH.length-1){upd.phase='question';upd.qIndex=(r.qIndex||0)+1}
-   else upd.phase='moving';
+   // Tra loi xong la het luot: chuyen ngay nguoi ke tiep theo vong tron
+   upd.pendingQ=0;
    if(p.pos>=PATH.length-1){upd.phase='moving'}
+   else{upd.phase='roll';upd.turn=nextActive(players,r.turn)}
    tx.update(ref,upd)});setTimeout(advanceAfterMove,2200)},1400)}
 async function saveMyResult(){if(saved)return;saved=true;
  const p=room.players.find(x=>x.id===me.id);if(!p)return;
