@@ -320,6 +320,11 @@ async function nextLevel(){if(!room||room.phase!=='levelDone')return;
   tx.update(ref,{players,level:(r.level||1)+1,turn:first<0?0:first,phase:'roll',dice:0,pendingQ:0})})}catch(e){}}
 function getQuestion(){const qs=game.set.questions;let q=qs[Math.max(0,Math.min(room.qIndex-1,qs.length-1))]||qs[0];
  q=JSON.parse(JSON.stringify(q));
+ q.type=q.type||'single';
+ if(!q.options)q.options=[q.a,q.b,q.c,q.d].filter(x=>x!=null);
+ if(!(q.correctIndexes&&q.correctIndexes.length)&&q.correctIndex!=null)
+  q.correctIndexes=[Number(q.correctIndex)];
+ if(q.correctIndexes)q.correctIndexes=q.correctIndexes.map(Number);
  if(q.type==='single'&&(q.options||[]).length<4){
   const pool=[...new Set(qs.flatMap(x=>x.options||[]))];
   const extra=shuffle(pool.filter(o=>!q.options.includes(o)));
