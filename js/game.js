@@ -34,7 +34,7 @@ function buildDice(){const c=$('diceCube');if(!c||c.children.length)return;
 function spinDice(n){buildDice();if(!n||(n===lastDice&&diceSpins))return;lastDice=n;diceSpins++;
  const r=DICE_ROT[n];$('diceCube').style.transform='rotateX('+(r[0]+360*diceSpins)+'deg) rotateY('+(r[1]+360*diceSpins)+'deg)'}
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function show(id){['join','who','lobby','wait','play','finish'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function show(id){['join','who','lobby','wait','play','finish'].forEach(x=>$(x).classList.toggle('hidden',x!==id));document.body.classList.toggle('playing',id==='play')}
 async function joinGame(){const code=$('code').value.trim().toUpperCase();if(!code)return;$('msg').textContent='Đang tải câu hỏi...';
  try{const cd=await db.collection('gameCodes').doc(code).get();
   if(!cd.exists){$('msg').innerHTML='<span class="err">Mã game không đúng.</span>';return}
@@ -170,7 +170,10 @@ async function leaveGame(){if(!confirm('Thoát game? Em sẽ bị loại khỏi 
   players.forEach(p=>{if(p.id===me.id)p.left=true});
   tx.update(ref,recalcAfterLeave(r,players))})}catch(e){}
  localStorage.removeItem('mazeSession');location.href='index.html?home=1'}
-async function startRoom(){if(!room.spinAt){alert('Quay vòng quay chọn người đi trước đã nhé!');return}
+async function startRoom(){try{if(innerWidth<820){
+ await document.documentElement.requestFullscreen().catch(()=>{});
+ if(screen.orientation&&screen.orientation.lock)
+  await screen.orientation.lock('landscape').catch(()=>{})}}catch(e){}if(!room.spinAt){alert('Quay vòng quay chọn người đi trước đã nhé!');return}
  await roomRef().update({status:'playing',startedAt:Date.now(),phase:'roll',pendingQ:0,players:room.players.map(p=>({...p,lastSeen:Date.now()}))})}
 
 
