@@ -106,7 +106,55 @@ function inviteLink(){const qp=new URLSearchParams(location.search);
  return location.origin+location.pathname+'?'+p.toString()}
 async function copyInvite(){try{await navigator.clipboard.writeText(inviteLink());alert('Đã sao chép link mời!\n'+inviteLink())}
  catch(e){prompt('Sao chép link mời:',inviteLink())}}
-async function startRoom(){await roomRef().update({status:'playing',startedAt:Date.now()})}
+
+let wheelDeg=0,lastSpinAt=0;
+function drawWheel(n){const w=$('wheel');if(!w)return;
+ const cols=['#dc2626','#2563eb','#16a34a','#f59e0b'];
+ const seg=360/Math.max(n,1);
+ w.style.background='conic-gradient('+Array.from({length:n},(_,i)=>
+  cols[i%4]+' '+(i*seg)+'deg '+((i+1)*seg)+'deg').join(',')+')';
+ w.innerHTML=Array.from({length:n},(_,i)=>{
+  const a=(i+.5)*seg;
+  return '<span style="transform:rotate('+a+'deg) translate(0,-88px) rotate('+(-a)+'deg) translate(-50%,-50%)">'+(i+1)+'</span>'}).join('')}
+async function spinWheel(){if(!room||room.hostId!==me.id)return;
+ const alive=room.players.map((p,i)=>i).filter(i=>!room.players[i].left);
+ if(alive.length<2)return;
+ const win=alive[Math.floor(Math.random()*alive.length)];
+ await roomRef().update({spinWin:win,spinAt:Date.now(),turn:win})}
+function renderWheel(){const n=room.players.length;drawWheel(n);
+ const host=room.hostId===me.id;
+ $('spinBtn').classList.toggle('hidden',!(host&&n>=2&&!room.spinAt));
+ $('startBtn').classList.toggle('hidden',!(host&&n>=2&&room.spinAt));
+ if(room.spinAt&&room.spinAt!==lastSpinAt){lastSpinAt=room.spinAt;
+  const seg=360/n,win=room.spinWin||0;
+  wheelDeg+=360*6+((360-(win+.5)*seg)%360)-(wheelDeg%360);
+  $('wheel').style.transform='rotate('+wheelDeg+'deg)';
+  $('wheelMsg').textContent='🎡 Đang quay...';
+  setTimeout(()=>{$('wheelMsg').textContent='🎉 Số '+(win+1)+': '+room.players[win].name+' đi trước!';
+   try{sWin()}catch(e){}},4300)}
+ else if(!room.spinAt)$('wheelMsg').textContent=host?
+  'Chủ phòng bấm quay để chọn người may mắn đi trước (số theo thứ tự người chơi)':
+  'Chờ chủ phòng quay vòng quay chọn người đi trước...'}
+function recalcAfterLeave(r,players){let upd={players};
+ const alive=players.map((p,i)=>i).filter(i=>!players[i].left);
+ if(r.status==='playing'&&alive.length===1){upd.status='finished';upd.phase='done';
+  upd.winner=players[alive[0]].name+' (người còn lại duy nhất ⭐'+(players[alive[0]].points||0)+' điểm, 🏆'+(players[alive[0]].cups||0)+' cúp)'}
+ else if(alive.length===0){upd.status='finished';upd.phase='done';upd.winner='Tất cả đã thoát game'}
+ else if(players[r.turn].left||players[r.turn].finished){
+  upd.turn=nextActive(players,r.turn);upd.phase='roll';upd.pendingQ=0}
+ return upd}
+async function leaveGame(){if(!confirm('Thoát game? Em sẽ bị loại khỏi ván này ngay.'))return;
+ try{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
+  const players=r.players.map(p=>({...p}));
+  players.forEach(p=>{if(p.id===me.id)p.left=true});
+  tx.update(ref,recalcAfterLeave(r,players))})}catch(e){}
+ location.href='index.html?home=1'}
+window.addEventListener('pagehide',()=>{if(room&&me&&room.status==='playing'){
+ try{const players=room.players.map(p=>p.id===me.id?{...p,left:true}:p);
+  roomRef().update(recalcAfterLeave(room,players))}catch(e){}}});
+async function startRoom(){if(!room.spinAt){alert('Quay vòng quay chọn người đi trước đã nhé!');return}
+ await roomRef().update({status:'playing',startedAt:Date.now(),phase:'roll',pendingQ:0})}
+
 
 
 // ===== ÂM THANH (tự tạo bằng WebAudio, không cần file nhạc) =====
@@ -239,12 +287,9 @@ setInterval(async()=>{if(!room||!me||room.status!=='playing')return;
   const r=snap.data();if(r.status!=='playing')return;
   const players=r.players.map(p=>({...p}));let changed=false;
   players.forEach(p=>{if(p.id===me.id){p.lastSeen=Date.now();changed=true}
-   else if(p.lastSeen&&Date.now()-p.lastSeen>50000&&!p.left){p.left=true;changed=true}});
-  if(!changed)return;let upd={players};
-  if(players.every(p=>p.left)){upd.status='finished';upd.winner='Tất cả đã thoát game';upd.phase='done'}
-  else if((players[r.turn].left||players[r.turn].finished)&&r.phase==='roll'){
-   upd.turn=nextActive(players,r.turn);upd.phase='roll';upd.pendingQ=0}
-  tx.update(ref,upd)})}catch(e){}},20000);
+   else if(p.lastSeen&&Date.now()-p.lastSeen>25000&&!p.left){p.left=true;changed=true}});
+  if(!changed)return;
+  tx.update(ref,recalcAfterLeave(r,players))})}catch(e){}},5000);
 setInterval(()=>{const b=$('unstickBtn');if(!b)return;
  b.classList.toggle('hidden',!(room&&room.status==='playing'&&(room.phase==='dice'||room.phase==='moving')&&Date.now()-(room.moveAt||0)>10000))},1000);
 function myTurn(){return room.players[room.turn]&&room.players[room.turn].id===me.id}
@@ -252,7 +297,7 @@ function render(){if(!room)return;
  if(room.status==='waiting'){show('wait');$('roomCode').textContent=roomCode;
   $('waitPlayers').innerHTML=playersHtml();
   $('waitMsg').textContent='Đã có '+room.players.length+'/'+room.capacity+' người';
-  $('startBtn').classList.toggle('hidden',!(room.hostId===me.id&&room.players.length>=2));
+  try{renderWheel()}catch(e){console.log(e)}
   if(room.hostId===me.id&&room.players.length<2)$('waitMsg').textContent+=' — chờ bạn vào rồi bấm Bắt đầu';
   return}
  if(room.status==='finished'){if(lastPhaseS!=='finished'){lastPhaseS='finished';sWin()}show('finish');

@@ -1,5 +1,5 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mê Cung Sao Vàng</title><link rel="stylesheet" href="css/style.css?v=20261224kdice"><link rel="stylesheet" href="css/home.css">
+<title>Mê Cung Sao Vàng</title><link rel="stylesheet" href="css/style.css?v=20261225wheel"><link rel="stylesheet" href="css/home.css?v=20261225wheel">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -30,6 +30,10 @@
 <p style="text-align:center">Gửi mã này hoặc link mời cho bạn cùng chơi</p>
 <button class="big blue" onclick="copyInvite()">🔗 Sao chép link mời</button>
 <div id="waitPlayers"></div><p id="waitMsg" style="text-align:center;font-weight:700"></p>
+<div id="wheelBox"><h3 style="text-align:center">🎡 Vòng quay chọn người đi trước</h3>
+<div class="wheelWrap"><div class="wheelPin">▼</div><div id="wheel"></div><div class="wheelHub">⭐</div></div>
+<p id="wheelMsg" style="text-align:center;font-weight:800"></p>
+<button id="spinBtn" class="big alt hidden" onclick="spinWheel()">🎡 Quay vòng quay</button></div>
 <button id="startBtn" class="big hidden" onclick="startRoom()">▶ Bắt đầu thi đấu</button></div>
 <div id="play" class="hidden"><div class="layout"><div><div class="boardWrap"><div class="board" id="board"></div>
 <div id="question" class="hidden"><h3 id="qText"></h3><div id="qAns"></div>
@@ -42,11 +46,12 @@
 <div id="players"></div><div class="diceScene"><div class="cube" id="diceCube"></div></div>
 <div style="text-align:center"><button id="rollBtn" class="alt" style="padding:9px 26px" onclick="roll()">🎲 Tung xúc xắc</button></div>
 <div style="text-align:center;margin-top:10px"><button id="soundBtn" onclick="toggleSound()">🔊 Âm thanh: Bật</button><br>
+<button style="margin-top:8px;padding:6px 16px;font-size:14px;border-radius:12px;background:#7f1d1d;color:#fff" onclick="leaveGame()">🚪 Thoát game</button><br>
 <button id="unstickBtn" class="hidden" style="margin-top:8px;padding:6px 16px;font-size:14px;border-radius:12px;background:#dc2626;color:#fff" onclick="forceAdvance()">🛠 Gỡ kẹt lượt này</button></div>
 </div></div></div>
 <div id="finish" class="card hidden"><h2>🏆 Kết quả</h2><div id="finInfo"></div>
 <button class="big" onclick="location.reload()">🔁 Chơi ván khác</button></div>
 </div>
 <script src="js/firebase-config.js"></script><script src="js/home-auth.js"></script><script src="js/home.js"></script>
-<script src="js/game.js?v=20261224lluot"></script><script src="js/student-sets.js?v=20261224djoin"></script>
+<script src="js/game.js?v=20261225wheel"></script><script src="js/student-sets.js?v=20261224djoin"></script>
 </body></html>
