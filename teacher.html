@@ -9,7 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script></head><body>
 <header id="topBar"><span class="brand">⭐ Mê Cung Sao Vàng</span>
-<nav><button onclick="location.href='index.html'">🏠 Trang chủ</button>
+<nav><button onclick="location.href='index.html?home=1'">🏠 Trang chủ</button>
 <button onclick="showTab('classes')">🏫 Lớp học</button>
 <button onclick="showTab('bank')">📚 Ngân hàng câu hỏi</button>
 <button onclick="showTab('room')">➕ Tạo phòng</button>
@@ -77,14 +77,26 @@
 <input type="file" accept=".docx" onchange="importDocx(this)"></section>
 
 <section id="room" class="card hidden"><h2>➕ Tạo phòng thi đấu</h2>
-<label>Bộ câu hỏi</label><select id="roomSet"></select>
-<label>Lớp</label><select id="roomClass"></select>
+<p>Không bắt buộc Gmail. Link phòng dùng mã giáo viên của tài khoản đang đăng nhập.</p>
+<h3>📚 Bộ câu hỏi (chọn nhiều bộ)</h3>
+<div class="row"><button class="small blue" onclick="checkAllRoomSets(true)">☑ Chọn tất cả</button>
+<button class="small gray" onclick="checkAllRoomSets(false)">☐ Bỏ chọn tất cả</button></div>
+<div id="roomSets"></div>
+<h3>🏫 Lớp học (chọn nhiều lớp)</h3>
+<label><input type="checkbox" id="roomFree" style="width:auto"> 🎮 Chơi tự do (học sinh tự nhập tên)</label>
+<div class="row"><button class="small blue" onclick="checkAllRoomClasses(true)">☑ Chọn tất cả lớp</button>
+<button class="small gray" onclick="checkAllRoomClasses(false)">☐ Bỏ chọn lớp</button></div>
+<div id="roomClasses"></div>
 <button onclick="createRoomLink()">🔗 Tạo link phòng cho học sinh</button>
-<input id="roomLink" readonly></section>
+<label>Mã phòng cho học sinh (6 số)</label><input id="roomCodeOut" readonly placeholder="Bấm Tạo link phòng để có mã" style="font-size:28px;text-align:center;letter-spacing:6px;font-weight:800">
+<input id="roomLink" readonly placeholder="Link phòng sẽ hiện ở đây">
+<hr><h3>🕘 Lịch sử tạo phòng</h3>
+<button class="small blue" onclick="loadRoomHistory()">🔄 Tải lại lịch sử</button>
+<div id="roomHistory"><p>Đang tải các mã phòng cũ...</p></div></section>
 </div></div>
-<script src="js/firebase-config.js?v=20261224isoduyet"></script>
-<script src="js/teacher/state.js"></script><script src="js/teacher/auth.js?v=20261224hquyen"></script>
+<script src="js/firebase-config.js?v=20261224jroom"></script>
+<script src="js/teacher/state.js"></script><script src="js/teacher/auth.js?v=20261224jroom"></script>
 <script src="js/teacher/profile.js"></script><script src="js/teacher/classes.js"></script>
 <script src="js/teacher/question-bank.js"></script><script src="js/teacher/docx-import.js"></script>
-<script src="js/teacher/room.js"></script><script src="js/teacher/main.js"></script>
+<script src="js/teacher/room.js?v=20261224jroom"></script><script src="js/teacher/main.js"></script>
 </body></html>
