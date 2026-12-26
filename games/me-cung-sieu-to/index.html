@@ -2,98 +2,120 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mê Cung Siêu To Khổng Lồ</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",sans-serif;color:#fff;min-height:100vh;
-background:radial-gradient(1000px 600px at 80% 0,#7c3aed,#312e81 55%,#0f172a)}
-.card{max-width:680px;margin:16px auto;background:rgba(15,10,40,.35);backdrop-filter:blur(6px);
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",sans-serif;color:#fff;
+background:#87ceeb;overflow:hidden}
+.card{max-width:660px;margin:16px auto;background:rgba(15,10,40,.38);backdrop-filter:blur(6px);
 border:2px solid rgba(255,255,255,.5);border-radius:20px;padding:20px;text-shadow:0 2px 6px #000}
 h1,h2{text-align:center;color:#fde68a;margin:6px}
-input,select{width:100%;padding:12px;font-size:17px;border-radius:12px;border:0;margin:6px 0}
+input{width:100%;padding:12px;font-size:17px;border-radius:12px;border:0;margin:6px 0}
 button{padding:12px 18px;font-size:17px;font-weight:800;border:0;border-radius:14px;
 background:#f59e0b;color:#fff;cursor:pointer;margin:5px}
-.big{width:100%}.ans{display:block;width:100%;text-align:left;background:rgba(255,255,255,.2);
-border:2px solid rgba(255,255,255,.6)}
-#board{overflow-x:auto;padding:14px 6px;background:linear-gradient(180deg,#14532d,#052e16);
-border-top:6px solid #fbbf24;border-bottom:6px solid #fbbf24}
-.tile{display:none!important}.lane{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:10px 0;min-width:max-content}
-.laneName{position:sticky;left:0;z-index:3;background:rgba(0,0,0,.65);border-radius:10px;
-padding:6px 10px;font-weight:800;min-width:150px}
-.tile{width:52px;height:52px;flex:0 0 52px;border-radius:14px;display:flex;align-items:center;
-justify-content:center;font-size:27px;position:relative;
-background:linear-gradient(145deg,#fef3c7,#fde68a);border:2px solid #b45309;
-box-shadow:inset 0 -6px 10px rgba(180,83,9,.35)}
-.tile.obs{background:linear-gradient(145deg,#fecaca,#f87171);border-color:#991b1b}
-.tile.q{background:linear-gradient(145deg,#bfdbfe,#60a5fa);border-color:#1d4ed8}
-.tile.cup{width:74px;flex-basis:74px;font-size:44px;background:radial-gradient(circle,#fff7ed,#fbbf24);
-border:4px solid #f59e0b;box-shadow:0 0 26px #fbbf24}
-.pawn{position:absolute;top:-24px;font-size:30px;filter:drop-shadow(0 4px 3px #0009);z-index:2}
-.pawn small{display:block;font-size:10px;background:#fff;color:#111;border-radius:6px;padding:0 3px}
-.hidden{display:none!important}
-@media(max-width:820px){.card{margin:8px;padding:14px}.tile{width:44px;height:44px;flex-basis:44px}}
+.big{width:100%}.hidden{display:none!important}
+#playBox{position:fixed;inset:0;touch-action:none;overscroll-behavior:none}
+#board3d{position:absolute;inset:0;touch-action:none;cursor:grab}
+#hud{position:absolute;right:10px;top:10px;z-index:20;text-align:center;
+background:rgba(15,10,40,.30);border:1.5px solid rgba(255,255,255,.4);border-radius:18px;
+padding:10px;max-width:300px;text-shadow:0 2px 6px #000;backdrop-filter:blur(4px)}
+#status{font-weight:800;font-size:16px}#info{font-size:14px;font-weight:700;margin-top:4px}
+#diceArea{perspective:700px;touch-action:none;height:118px;display:flex;align-items:center;justify-content:center}
+#dice3d{width:82px;height:82px;position:relative;transform-style:preserve-3d;
+transition:transform 1.1s cubic-bezier(.2,.8,.3,1)}
+.face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+font-size:44px;font-weight:900;color:#7c2d12;border-radius:18px;
+background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(253,230,138,.75));
+border:3px solid rgba(245,158,11,.9);box-shadow:inset 0 0 24px #fbbf2488}
+#rollBtn{font-size:21px;padding:14px 24px;background:rgba(245,158,11,.88)}
+#rollBtn:disabled{opacity:.45}
+#board{position:absolute;left:8px;top:8px;z-index:20;max-height:52vh;overflow:auto;
+max-width:310px;font-size:13px}
+.laneName{background:rgba(0,0,0,.45);border-radius:10px;padding:6px 10px;margin:4px 0;font-weight:700}
+#zoomBox{position:absolute;right:12px;bottom:92px;z-index:20;text-align:center}
+#zoomBox button{width:52px;height:52px;border-radius:50%;font-size:23px;padding:0;
+background:rgba(15,10,40,.45);border:2px solid rgba(255,255,255,.6)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;
+width:min(620px,93vw);background:rgba(15,10,40,.32);backdrop-filter:blur(5px);
+border:2px solid rgba(255,255,255,.45);border-radius:20px;padding:20px;
+text-shadow:0 2px 6px #000}
+.ans{display:block;width:100%;text-align:left;background:rgba(255,255,255,.20);
+border:2px solid rgba(255,255,255,.6);margin:6px 0}
+#wheel{font-size:88px;display:inline-block}
 
-#playBox{position:fixed;inset:0;z-index:50;background:#87ceeb}
-#board3d{position:absolute;inset:0}
-#board{position:absolute;left:8px;top:8px;max-height:46vh;overflow:auto;background:transparent;
- border:0;padding:0;max-width:300px}
-#board .lane{margin:4px 0}.laneName{background:rgba(0,0,0,.45);min-width:0;font-size:13px}
-#hudCard{position:absolute;right:10px;top:10px;width:auto;max-width:300px;margin:0;
- background:rgba(15,10,40,.28);border-color:rgba(255,255,255,.35);padding:10px;text-align:center}
-#hudCard h2{font-size:17px}#info{font-size:14px}
-#rollBtn{font-size:22px;padding:16px 22px;background:rgba(245,158,11,.85)}
-#qBox,#wheelBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
- width:min(620px,92vw);margin:0;z-index:60;background:rgba(15,10,40,.30);
- border-color:rgba(255,255,255,.4)}
-#zoomBox{position:absolute;right:12px;bottom:86px;z-index:55;text-align:center}
-#zoomBox button{width:52px;height:52px;border-radius:50%;font-size:24px;padding:0;
- background:rgba(15,10,40,.45);border:2px solid rgba(255,255,255,.6)}
+/* Dien thoai: giao dien ngang nhu may tinh */
+@media (max-width:900px){
+ #hud{max-width:230px;padding:7px}#status{font-size:13px}#info{font-size:11px}
+ #diceArea{height:82px}#dice3d{width:58px;height:58px}
+ .face{font-size:30px;border-radius:13px}
+ #rollBtn{font-size:16px;padding:10px 14px}
+ #board{max-width:205px;font-size:11px;max-height:44vh}
+ #zoomBox{bottom:70px}#zoomBox button{width:44px;height:44px;font-size:20px}
+ .modal{padding:14px}.modal h2{font-size:18px}
+}
+@media (orientation:portrait) and (max-width:900px){
+ /* Dien thoai dung doc: xoay giao dien thanh ngang nhu may tinh */
+ #playBox{width:100vh;height:100vw;transform:rotate(90deg);transform-origin:top left;
+  position:fixed;left:100vw;top:0}
+ #enterBox{margin:10px}
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../../js/firebase-config.js"></script></head><body>
-<h1>🏰 MÊ CUNG SIÊU TO KHỔNG LỒ ⭐</h1>
+<div id="enterBox" class="card"><h1>🏰 MÊ CUNG SIÊU TO KHỔNG LỒ ⭐</h1>
 <p style="text-align:center"><a href="../../index.html?home=1" style="color:#fde68a">🏠 Danh Sách Game</a></p>
-
-<div class="card" id="enterBox">
-<h2>🎮 Vào mê cung</h2>
+<h2>🚪 Cổng vào mê cung</h2>
 <input id="codeIn" inputmode="numeric" maxlength="6" placeholder="Mã phòng giáo viên gửi">
 <input id="nameIn" placeholder="Tên của em">
-<label>⏰ Giờ mở cửa mê cung (người đầu tiên tạo phòng hẹn giờ, để trống = mở ngay)</label>
+<label>⏰ Giờ mở cửa (người đầu tiên hẹn giờ, để trống = mở ngay)</label>
 <input id="openIn" type="datetime-local">
-<button class="big" onclick="enter()">🚪 Bước vào mê cung</button>
+<button class="big" onclick="enter()">🌟 Bước vào mê cung</button>
 <p id="msg"></p>
-<p>Luật chơi: mỗi người một lối đi riêng, số bước bằng nhau và dài hơn gấp đôi số câu hỏi.
-Chỉ khi bước trúng <b>quái vật dễ thương, hố sâu, rào cản</b> hay <b>Hộp câu hỏi ❓</b> mới phải trả lời.
-Đúng thì đi tiếp, sai thì rơi xuống hố và <b>hồi sinh tối đa 5 lượt</b>. Hết hồi sinh là bị loại.
-Mỗi ô đều có 🪙 đồng tiền, 🎁 ô thưởng, chướng ngại hoặc ❓.
-<b>🌀 Lỗ hổng đen</b> hút lùi 3 ô, <b>🌟 lỗ hổng vàng</b> quay thưởng tiến tối đa 3 bước và vô hiệu hoá chướng ngại ở ô đích.
-Ô đã qua lắp phẳng, hết chướng ngại. Ai tới <b>Cúp Sao Vàng 🏆⭐</b> trước là thắng!</p></div>
+<p>Mê cung đá quanh co vô tận, mỗi người một hướng vào, cùng hội tụ về Cúp Sao Vàng.
+Chỉ khi <b>bước cuối dính ô chướng ngại</b> mới trả lời để hồi sinh, không tính vào 5 lượt,
+đúng rồi bị <b>đóng băng 10 giây</b>. <b>Hộp câu hỏi ❓</b> bắt buộc trả lời,
+sai đủ 5 lượt ở hộp câu hỏi sẽ dừng cuộc chơi.</p></div>
 
 <div id="playBox" class="hidden">
+<div id="board3d"></div><div id="board"></div>
+<div id="hud"><div id="status"></div><div id="info"></div>
+<div id="diceArea"><div id="dice3d"></div></div>
+<button id="rollBtn" onclick="roll()">🎲 Tung xúc xắc</button><br>
+<button onclick="toggleInfo()" style="background:rgba(37,99,235,.8)">👁️ Ẩn/hiện</button>
+<button onclick="leave()" style="background:rgba(153,27,27,.85)">🚪 Thoát</button>
+<button id="soundBtn" onclick="toggleSound()" style="background:rgba(37,99,235,.8)">🔊</button>
+</div>
 <div id="zoomBox"><button onclick="zoomCam(-1)">＋</button><br>
 <button onclick="zoomCam(1)">－</button><br>
-<button onclick="toggleOverview()" title="Xem toàn cảnh">🗺️</button></div>
-<div class="card" id="hudCard"><h2 id="status"></h2>
-<button onclick="toggleInfo()" style="background:rgba(37,99,235,.8)">👁️ Ẩn/hiện thông tin</button>
-<div id="infoWrap"><p id="info" style="text-align:center;font-weight:800"></p>
-<div style="text-align:center">
-<button id="rollBtn" onclick="roll()">🎲 Tung xúc xắc</button>
-<button onclick="leave()" style="background:#991b1b">🚪 Thoát</button>
-<button id="soundBtn" onclick="toggleSound()" style="background:#2563eb">🔊 Âm thanh: Bật</button></div></div></div>
-<div id="board3d"></div><div id="board"></div>
-<div class="card hidden" id="wheelBox" style="text-align:center">
-<h2>🌀 LỖ HỔNG VÀNG! Quay thưởng tiến bước</h2>
-<div id="wheel" style="font-size:90px;display:inline-block">🎡</div>
-<div id="wheelNum" style="font-size:44px;font-weight:900;color:#fde68a">?</div>
+<button onclick="toggleOverview()">🗺️</button><br>
+<button onclick="recenter()" title="Về nhân vật">🎯</button></div>
+<div class="modal hidden" id="qBox"><h2 id="qTitle"></h2><h2 id="qText"></h2>
+<div id="qAns"></div><p id="fb"></p></div>
+<div class="modal hidden" id="wheelBox" style="text-align:center">
+<h2>🌟 LỖ HỔNG VÀNG! Quay thưởng</h2><div id="wheel">🎡</div>
+<div id="wheelNum" style="font-size:42px;font-weight:900;color:#fde68a">?</div>
 <button class="big" id="spinBtn" onclick="spinWheel()">🎡 Quay ngay</button></div>
-<div class="card hidden" id="qBox"><h2 id="qText"></h2><div id="qAns"></div><p id="fb"></p></div>
+<div class="modal hidden" id="stopBox" style="text-align:center">
+<h2>🛑 Em đã sai đủ 5 lượt ở Hộp câu hỏi</h2>
+<p>Cuộc chơi của em dừng tại đây. Em chọn nhé:</p>
+<button class="big" onclick="chooseStop('watch')">👀 Ngồi xem bạn chơi</button>
+<button class="big" onclick="chooseStop('restart')" style="background:#16a34a">🔄 Quay lại từ đầu</button>
+<button class="big" onclick="chooseStop('exit')" style="background:#991b1b">🚪 Thoát</button></div>
 </div>
-
 <script>
 const $=id=>document.getElementById(id);
-
-// ===== HIEU UNG AM THANH DAY DU (WebAudio, khong can file nhac) =====
-let AC=null,soundOn=true,musicTimer=null,noteI=0,stepAlt=false,lastWaitS=null,winPlayed=false;
+const OBS=['👾','🐲','🦖','🕳️','🚧','🦂','🐙','🌵','🪨','🦇'];
+const AV=['🦊','🐰','🐼','🦁','🐯','🐸','🦄','🐵'];
+const THEMES=[{name:'Mê cung đá',wall:0xb8a888,floor:0xe8dcc0,sky:0x87ceeb},
+ {name:'Mê cung băng',wall:0x9fd8ef,floor:0xeaf7ff,sky:0xbfe9ff},
+ {name:'Mê cung rừng',wall:0x2e7d32,floor:0xd9e8c8,sky:0xa8e6a1},
+ {name:'Mê cung kẹo',wall:0xf9a8d4,floor:0xfff1f2,sky:0xffd6ec},
+ {name:'Mê cung vũ trụ',wall:0x4c1d95,floor:0xddd6fe,sky:0x1e1b4b},
+ {name:'Mê cung lửa',wall:0x9a3412,floor:0xffedd5,sky:0xffc38b}];
+let qs=[],roomCode='',me=null,room=null,players=[],busy=false,curQ=null,qMode='',
+ freezeUntil=0,watching=false,lastWaitS=null,winPlayed=false,fxUntil=0;
+// ===== AM THANH =====
+let AC=null,soundOn=true,musicTimer=null,noteI=0,stepAlt=false;
 function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
  if(AC&&AC.state==='suspended')AC.resume();return AC}
 function tone(f,t0,dur,type,vol,slide){if(!soundOn||!audio())return;
@@ -102,49 +124,93 @@ function tone(f,t0,dur,type,vol,slide){if(!soundOn||!audio())return;
  if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+t0+dur);
  gn.gain.setValueAtTime(vol||.15,AC.currentTime+t0);
  gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t0+dur);
- o.connect(gn).connect(AC.destination);o.start(AC.currentTime+t0);
- o.stop(AC.currentTime+t0+dur+.02)}
+ o.connect(gn).connect(AC.destination);o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+dur+.02)}
 function noiseS(t0,dur,vol,freq){if(!soundOn||!audio())return;
  const len=AC.sampleRate*dur,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
- const src=AC.createBufferSource();src.buffer=buf;
- const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||800;
- const gn=AC.createGain();gn.gain.value=vol||.2;
- src.connect(f).connect(gn).connect(AC.destination);src.start(AC.currentTime+t0)}
+ const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();
+ f.type='lowpass';f.frequency.value=freq||800;const gn=AC.createGain();gn.gain.value=vol||.2;
+ s.connect(f).connect(gn).connect(AC.destination);s.start(AC.currentTime+t0)}
 const sClick=()=>tone(900,0,.07,'square',.06,500);
-const sDice=()=>{for(let i=0;i<9;i++)noiseS(i*.09,.05,.22,2600)};
-const sStep=()=>{stepAlt=!stepAlt;noiseS(0,.09,.16,stepAlt?520:680);
- tone(stepAlt?95:85,0,.08,'sine',.1,55)};
-const sMonster=()=>{tone(180,0,.35,'sawtooth',.16,90);tone(240,.12,.3,'square',.1,120)};
-const sQuestion=()=>{tone(660,0,.14,'sine',.16);tone(880,.13,.2,'sine',.16)};
-const sRight=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.24,'triangle',.18))};
-const sWrong=()=>{tone(220,0,.3,'sawtooth',.12,150);tone(185,.16,.35,'sawtooth',.12,120)};
-const sFall=()=>{tone(700,0,.55,'sine',.18,90);noiseS(.45,.25,.2,400)};
-const sRevive=()=>{[392,523,659,784].forEach((f,i)=>tone(f,i*.12,.3,'sine',.16))};
-const sGate=()=>{[262,392,523,659,784].forEach((f,i)=>tone(f,i*.16,.4,'triangle',.18));
- noiseS(0,.8,.08,1200)};
-const sTick=()=>tone(1100,0,.08,'square',.1);
-const sWin=()=>{[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>
- tone(f,i*.16,.35,'triangle',.2));for(let i=0;i<6;i++)noiseS(.9+i*.12,.18,.08,4200)};
+const sDice=()=>{for(let i=0;i<10;i++){noiseS(i*.09,.05,.22,2600);tone(500+i*70,i*.09,.07,'triangle',.07)}};
+const sStep=()=>{stepAlt=!stepAlt;noiseS(0,.09,.15,stepAlt?520:680);tone(stepAlt?95:85,0,.08,'sine',.09,55)};
+const sMonster=()=>{tone(180,0,.35,'sawtooth',.15,90);tone(240,.12,.3,'square',.09,120)};
+const sQuestion=()=>{tone(660,0,.14,'sine',.15);tone(880,.13,.2,'sine',.15)};
+const sRight=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.24,'triangle',.17))};
+const sWrong=()=>{tone(220,0,.3,'sawtooth',.11,150);tone(185,.16,.35,'sawtooth',.11,120)};
+const sFreeze=()=>{tone(1568,0,.5,'sine',.12,2093);noiseS(0,.5,.06,6000)};
+const sFall=()=>{tone(700,0,.55,'sine',.17,90);noiseS(.45,.25,.2,400)};
+const sBlack=()=>{tone(900,0,.7,'sawtooth',.15,60);noiseS(.5,.4,.2,300)};
+const sGold=()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,i*.1,.3,'sine',.16))};
+const sCoin=()=>{tone(1319,0,.09,'square',.09);tone(1760,.07,.16,'square',.09)};
+const sReward=()=>{[659,784,1047].forEach((f,i)=>tone(f,i*.1,.25,'triangle',.15))};
+const sWheel=()=>{for(let i=0;i<14;i++)tone(600+i*45,i*.09,.08,'square',.07)};
+const sGate=()=>{[262,392,523,659,784].forEach((f,i)=>tone(f,i*.16,.4,'triangle',.17))};
+const sTick=()=>tone(1100,0,.08,'square',.09);
+const sWin=()=>{[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tone(f,i*.16,.35,'triangle',.19))};
 const MELODY=[523,587,659,784,659,587,523,587,659,659,587,587,523,587,659,784,880,784,659,587,523,0,587,0];
 function startMusic(){if(musicTimer||!soundOn)return;audio();
- musicTimer=setInterval(()=>{if(!soundOn)return;const n=MELODY[noteI%MELODY.length];noteI++;
-  if(n)tone(n,0,.26,'triangle',.045)},300)}
-function toggleSound(){soundOn=!soundOn;
- $('soundBtn').textContent=soundOn?'🔊 Âm thanh: Bật':'🔇 Âm thanh: Tắt';
- if(soundOn){audio();startMusic();sClick()}
- else{clearInterval(musicTimer);musicTimer=null}}
+ musicTimer=setInterval(()=>{if(!soundOn)return;const n=MELODY[noteI++%MELODY.length];
+  if(n)tone(n,0,.26,'triangle',.04)},300)}
+function toggleSound(){soundOn=!soundOn;$('soundBtn').textContent=soundOn?'🔊':'🔇';
+ if(soundOn){audio();startMusic()}else{clearInterval(musicTimer);musicTimer=null}}
 document.addEventListener('click',e=>{audio();startMusic();
  if(e.target.closest('button'))sClick()});
-
-const OBS=['👾','🐲','🦖','🕳️','🚧','🦂','🐙','🌵','🪨','🦇'];
-const AV=['🦊','🐰','🐼','🦁','🐯','🐸','🦄','🐵'];
-let qs=[],roomCode='',me=null,room=null,unsub=null,curQ=null,busy=false;
-const col=()=>db.collection('giantMazeRooms').doc(roomCode);
+// ===== XUC XAC 3D DOI HINH DANG =====
+const DICE_SHAPES=[['⚀','⚁','⚂','⚃','⚄','⚅'],['1','2','3','4','5','6'],
+ ['⭐','🌟','✨','💫','🔥','❄️'],['🍎','🍊','🍇','🍓','🍍','🥝'],
+ ['🐶','🐱','🐰','🦊','🐼','🦁']];
+let diceShape=0;
+function buildDice(){const d=$('dice3d');diceShape=(diceShape+1)%DICE_SHAPES.length;
+ const s=DICE_SHAPES[diceShape];
+ const tr=['rotateY(0deg) translateZ(41px)','rotateY(90deg) translateZ(41px)',
+  'rotateY(180deg) translateZ(41px)','rotateY(-90deg) translateZ(41px)',
+  'rotateX(90deg) translateZ(41px)','rotateX(-90deg) translateZ(41px)'];
+ d.innerHTML=s.map((v,i)=>'<div class="face" style="transform:'+tr[i]+'">'+v+'</div>').join('')}
+buildDice();
+// ===== ME CUNG THAT: luoi tuong da, loi di ben trong =====
+let maze=null; // {cols,rows,path:[{c,r}],walls:Set}
+function genMaze(total,seed){let s=seed||12345;
+ const rnd=()=>{s=(s*9301+49297)%233280;return s/233280};
+ const cols=Math.max(12,Math.ceil(Math.sqrt(total)*1.5));
+ const rows=Math.max(12,Math.ceil(total/cols*2.2));
+ const cell=[];for(let r=0;r<rows;r++){cell.push([]);
+  for(let c=0;c<cols;c++)cell[r].push({c,r,v:false,w:[1,1,1,1]})} // tren phai duoi trai
+ const stack=[cell[rows-1][0]];stack[0].v=true;
+ while(stack.length){const cur=stack[stack.length-1];
+  const nb=[[0,-1,0],[1,0,1],[0,1,2],[-1,0,3]]
+   .map(([dc,dr,w])=>({n:cell[cur.r+dr]&&cell[cur.r+dr][cur.c+dc],w}))
+   .filter(x=>x.n&&!x.n.v);
+  if(!nb.length){stack.pop();continue}
+  const{n,w}=nb[Math.floor(rnd()*nb.length)];
+  cur.w[w]=0;n.w[(w+2)%4]=0;n.v=true;stack.push(n)}
+ // duong giai tu cong vao (duoi trai) den cup (tren phai) bang BFS
+ const start=cell[rows-1][0],goal=cell[0][cols-1];
+ const prev=new Map([[start,null]]),q=[start];
+ while(q.length){const cur=q.shift();if(cur===goal)break;
+  [[0,-1,0],[1,0,1],[0,1,2],[-1,0,3]].forEach(([dc,dr,w])=>{
+   const n=cell[cur.r+dr]&&cell[cur.r+dr][cur.c+dc];
+   if(n&&!cur.w[w]&&!prev.has(n)){prev.set(n,cur);q.push(n)}})}
+ let path=[],cur=goal;while(cur){path.unshift({c:cur.c,r:cur.r});cur=prev.get(cur)}
+ return{cols,rows,cell,path}}
+function cellXY(c,r){return{x:c*3.4,z:r*3.4}}
+function pathXY(i,pi,lanes){const p=maze.path[Math.max(0,Math.min(maze.path.length-1,i))];
+ const g=maze.path[maze.path.length-1];
+ const a=cellXY(p.c,p.r),b=cellXY(g.c,g.r);
+ const ang=lanes<=1?0:pi*2.39996,dx=a.x-b.x,dz=a.z-b.z;
+ return{x:dx*Math.cos(ang)-dz*Math.sin(ang),z:dx*Math.sin(ang)+dz*Math.cos(ang),ang}}
+function tileKind(i,total,nQ){if(i<=0||i>=total)return'cup';
+ if(obstacles(total,nQ).has(i))return'obs';
+ if(i%17===8)return'black';if(i%19===11)return'gold';
+ if(i%7===0)return'question';if(i%5===3)return'reward';return'coin'}
 function obstacles(total,nQ){const s=new Set();let seed=total*7+nQ*13;
  const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
- while(s.size<Math.min(nQ,total-2)){const i=2+Math.floor(rnd()*(total-3));s.add(i)}
- return s}
+ while(s.size<Math.min(nQ,total-2)){s.add(2+Math.floor(rnd()*(total-3)))}return s}
+const KIND_ICON={coin:'⭐',reward:'🎁',black:'🕳️',gold:'🌟',question:'❓'};
+// ===== FIREBASE: moi nguoi 1 tai lieu rieng, ca ngan nguoi cung choi =====
+const roomRef=()=>db.collection('giantMazeRooms').doc(roomCode);
+const myRef=()=>roomRef().collection('players').doc(me.id);
+function myP(){return players.find(p=>p.id===me.id)}
 async function enter(){const code=$('codeIn').value.trim(),name=$('nameIn').value.trim();
  if(!/^\d{6}$/.test(code)||name.length<2){$('msg').textContent='Nhập mã 6 số và tên của em nhé.';return}
  $('msg').textContent='Đang mở cổng mê cung...';
@@ -157,128 +223,134 @@ async function enter(){const code=$('codeIn').value.trim(),name=$('nameIn').valu
   qs=idx.flatMap(i=>(sets[i]||{}).questions||[]);
   if(!qs.length){$('msg').textContent='Bộ câu hỏi chưa có câu nào.';return}
   roomCode=code;
-  const idKey='giantId_'+name;let id=localStorage.getItem(idKey);
-  if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-   localStorage.setItem(idKey,id)}
+  let id=localStorage.getItem('giantId_'+name);
+  if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+   localStorage.setItem('giantId_'+name,id)}
   me={id,name};
-  const total=qs.length*2+10; // tong buoc dai hon gap doi so cau hoi
-  await db.runTransaction(async tx=>{const ref=col(),snap=await tx.get(ref);
-   if(!snap.exists){tx.set(ref,{code,total,nQ:qs.length,
-     openAt:$('openIn').value?new Date($('openIn').value).getTime():Date.now(),
-     hostId:id,status:'open',winner:'',
-     players:[{...me,pos:0,revive:5,correct:0,wrong:0,left:false,lastSeen:Date.now()}]})}
-   else{const rm=snap.data();const ps=rm.players.map(p=>({...p}));
-    const old=ps.find(p=>p.id===id);
-    if(old){old.left=false;old.lastSeen=Date.now()}
-    else ps.push({...me,pos:0,revive:5,correct:0,wrong:0,left:false,lastSeen:Date.now()});
-    tx.update(ref,{players:ps})}});
+  const total=qs.length*2+10;
+  const snap=await roomRef().get();
+  if(!snap.exists)await roomRef().set({code,total,nQ:qs.length,
+   openAt:$('openIn').value?new Date($('openIn').value).getTime():Date.now(),
+   hostId:id,winner:'',finishers:[]});
+  const mine=await myRef().get();
+  if(!mine.exists)await myRef().set({id,name,pos:0,coins:0,rewards:0,blacks:0,golds:0,
+   correct:0,wrong:0,boxWrong:0,cleared:[],left:false,finished:false,lastSeen:Date.now()});
+  else await myRef().update({left:false,lastSeen:Date.now()});
   localStorage.setItem('giantSession',JSON.stringify({roomCode,name}));
   $('enterBox').classList.add('hidden');$('playBox').classList.remove('hidden');
-  listen();
- }catch(e){$('msg').textContent='Không vào được ('+(e.code||e.message)+'). Kiểm tra Rules có giantMazeRooms chưa nhé.'}}
-function listen(){if(unsub)unsub();unsub=col().onSnapshot(s=>{
- if(s.exists){room=s.data();render()}})}
-
-// ===== ME CUNG 3D CU DONG: vach thap gon, loi di rong hon than nguoi =====
-let scene,camera,renderer,pawn3d={},obs3d=[],cup3d=null,camX=0;
+  roomRef().onSnapshot(s=>{if(s.exists){room=s.data();
+   if(!maze){maze=genMaze(mazeTotal(),Number(roomCode));
+    room.total=maze.path.length-1}
+   render()}});
+  roomRef().collection('players').limit(300).onSnapshot(s=>{
+   players=s.docs.map(x=>x.data());render()});
+ }catch(e){$('msg').textContent='Không vào được ('+(e.code||e.message)+'). Kiểm tra Rules nhé.'}}
+function mazeTotal(){return room?room.total:qs.length*2+10}
+async function patchMe(fn){const p={coins:0,rewards:0,blacks:0,golds:0,boxWrong:0,cleared:[],...myP()};
+ fn(p);p.lastSeen=Date.now();await myRef().set(p);
+ if(p.pos>=room.total&&!p.finished){p.finished=true;await myRef().set(p);
+  await db.runTransaction(async tx=>{const rm=(await tx.get(roomRef())).data();
+   const fin=[...(rm.finishers||[])];
+   if(!fin.includes(p.name))fin.push(p.name);
+   tx.update(roomRef(),{finishers:fin,winner:rm.winner||p.name})})}}
+function collectRange(p,from,to){for(let i=from+1;i<=Math.min(to,room.total-1);i++){
+ if(p.cleared.includes(i))continue;p.cleared.push(i);
+ const k=tileKind(i,room.total,room.nQ);
+ if(k==='coin')p.coins++;else if(k==='reward')p.rewards++}}
+// ===== 3D: tuong da cao, loi rong hon than nguoi, chi ve quanh nguoi choi =====
+let scene,camera,renderer,pawn3d={},obs3d=[],cup3d=null,sparkles=null,camH=24,overview=false;
+let camX=0,camZ=0,builtKey='',panX=0,panZ=0;
+function zoomCam(d){camH=Math.max(9,Math.min(110,camH+d*8))}
+function toggleOverview(){overview=!overview;camH=overview?95:24}
+function toggleInfo(){const h=$('hud'),b=$('board');
+ const hide=b.style.display!=='none';b.style.display=hide?'none':'';
+ $('info').style.display=hide?'none':''}
 function sprite(txt,size){const c=document.createElement('canvas');c.width=c.height=128;
  const x=c.getContext('2d');x.font='96px serif';x.textAlign='center';x.textBaseline='middle';
  x.fillText(txt,64,68);const sp=new THREE.Sprite(new THREE.SpriteMaterial(
  {map:new THREE.CanvasTexture(c),transparent:true}));sp.scale.set(size,size,1);return sp}
-
 function labelSprite(txt){const c=document.createElement('canvas');c.width=256;c.height=64;
  const x=c.getContext('2d');x.fillStyle='rgba(0,0,0,.55)';
- x.beginPath();x.roundRect?x.roundRect(28,8,200,48,14):x.rect(28,8,200,48);x.fill();
+ x.beginPath();if(x.roundRect)x.roundRect(28,8,200,48,14);else x.rect(28,8,200,48);x.fill();
  x.font='bold 30px sans-serif';x.textAlign='center';x.textBaseline='middle';
  x.fillStyle='#fff';x.fillText(txt,128,34);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial(
  {map:new THREE.CanvasTexture(c),transparent:true}));sp.scale.set(2.4,.6,1);return sp}
-
-function init3d(){if(renderer||!window.THREE)return;
- const box=$('board3d');
+function init3d(){if(renderer)return;const box=$('board3d');
  scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
- scene.fog=new THREE.Fog(0x87ceeb,60,220);
- camera=new THREE.PerspectiveCamera(55,box.clientWidth/box.clientHeight,.1,200);
+ scene.fog=new THREE.Fog(0x87ceeb,45,160);
+ camera=new THREE.PerspectiveCamera(55,box.clientWidth/box.clientHeight,.1,400);
  renderer=new THREE.WebGLRenderer({antialias:true});
  renderer.setSize(box.clientWidth,box.clientHeight);box.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xffffff,0x2e7d32,1.05));
- const sun=new THREE.DirectionalLight(0xfff2cc,.9);sun.position.set(10,20,10);scene.add(sun);
- window.addEventListener('resize',()=>{if(!renderer)return;
-  camera.aspect=box.clientWidth/box.clientHeight;camera.updateProjectionMatrix();
-  renderer.setSize(box.clientWidth,box.clientHeight)});
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8a7a5a,1.1));
+ const sun=new THREE.DirectionalLight(0xfff2cc,.85);sun.position.set(12,24,10);scene.add(sun);
+ window.addEventListener('resize',()=>{camera.aspect=box.clientWidth/box.clientHeight;
+  camera.updateProjectionMatrix();renderer.setSize(box.clientWidth,box.clientHeight)});
  animate3d()}
-
-let camH=26,overview=false;
-function zoomCam(d){camH=Math.max(10,Math.min(90,camH+d*7))}
-function toggleOverview(){overview=!overview;if(overview)camH=85;else camH=26}
-function toggleInfo(){const w=$('infoWrap'),b=$('board');
- const hide=w.style.display!=='none';w.style.display=hide?'none':'';
- b.style.display=hide?'none':''}
-// Duong quanh co hinh ran, moi nguoi mot huong vao, cung hoi tu ve cup o tam
-function pathPoint(i,total,pi,lanes){const W=16;
- const row=Math.floor(i/W),col=i%W,x=(row%2?W-1-col:col)*2.3,z=row*3.6;
- const er=Math.floor(total/W),ec=total%W;
- const ex=(er%2?W-1-ec:ec)*2.3,ez=er*3.6;
- const ang=lanes<=1?0:pi*2.39996; // goc vang: nhieu nguoi van toa nhieu huong
- const dx=x-ex,dz=z-ez;
- return{x:dx*Math.cos(ang)-dz*Math.sin(ang),z:dx*Math.sin(ang)+dz*Math.cos(ang)}}
-
-function build3d(){init3d();if(!scene||!room)return;
- // xoa canh cu tru pawn
+function build3d(){init3d();if(!room||!maze)return;
+ const p=myP();if(!p)return;
+ const seg=Math.floor(p.pos/60),theme=THEMES[seg%THEMES.length];
+ const key=p.pos+'_'+players.length+'_'+seg;
+ if(key===builtKey)return;builtKey=key;
  for(let i=scene.children.length-1;i>=0;i--){const o=scene.children[i];
-  if(o.userData.keep)continue;if(o.type==='Mesh'||o.type==='Sprite')scene.remove(o)}
- obs3d=[];const total=room.total,obs=obstacles(total,room.nQ);
- const lanes=Math.max(room.players.length,1);
- const R=Math.ceil(total/16)*3.6+16;
- const ground=new THREE.Mesh(new THREE.CircleGeometry(R,48),
-  new THREE.MeshLambertMaterial({color:0x2e7d32}));
- ground.rotation.x=-Math.PI/2;ground.position.set(0,-.06,0);scene.add(ground);
- const tileGeo=new THREE.BoxGeometry(2.05,.18,3.1);
- const wallGeo=new THREE.BoxGeometry(2.25,.7,.32);
- const wallMat=new THREE.MeshLambertMaterial({color:0x166534});
- const cols=[0xfef3c7,0xfde68a,0xbfdbfe,0xfbcfe8];
- const myIdx=Math.max(0,room.players.findIndex(p=>p.id===me.id));
- room.players.forEach((pl,pi)=>{
-  if(pi!==myIdx){ // loi nguoi khac: duong mo de thay ho di chuyen tu nhieu huong
-   const pts=[];for(let i=0;i<=total;i+=2){const p=pathPoint(i,total,pi,lanes);
-    pts.push(new THREE.Vector3(p.x,.05,p.z))}
-   const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.45}));
-   scene.add(line);return}
-  for(let i=0;i<=total;i++){const pt=pathPoint(i,total,pi,lanes);
-   const nxt=pathPoint(Math.min(total,i+1),total,pi,lanes);
-   const ang=Math.atan2(nxt.x-pt.x,nxt.z-pt.z);
-   const kind=tileKind(i,total,room.nQ);
-   const cleared=(pl.cleared||[]).includes(i)||i<pl.pos;
-   const t=new THREE.Mesh(tileGeo,new THREE.MeshLambertMaterial(
-    {color:cleared?0xd6d3cd:i===total?0xfbbf24:kind==='obs'?0xf87171:
-     kind==='black'?0x111827:kind==='gold'?0xfde047:cols[i%4]}));
-   t.position.set(pt.x,0,pt.z);t.rotation.y=ang;
-   if(cleared)t.scale.y=.35;scene.add(t);
-   [-1.72,1.72].forEach(off=>{const w=new THREE.Mesh(wallGeo,wallMat);
-    w.position.set(pt.x+Math.cos(ang)*off,.36,pt.z-Math.sin(ang)*off);
-    w.rotation.y=ang;scene.add(w)});
-   if(!cleared&&i>0&&i<total){const icon=kind==='obs'?OBS[i%OBS.length]:KIND_ICON[kind];
-    const sz=kind==='black'||kind==='gold'?2.1:kind==='coin'?0.95:1.45;
-    const s=sprite(icon,sz);s.position.set(pt.x,kind==='coin'?.75:1.15,pt.z);
-    s.userData.baseY=s.position.y;s.userData.ph=i;s.userData.sz=sz;
-    s.userData.portal=(kind==='black'||kind==='gold');
-    scene.add(s);obs3d.push(s);
-    if(kind==='black'||kind==='gold'){const ring=new THREE.Mesh(
-     new THREE.TorusGeometry(.95,.13,10,32),new THREE.MeshBasicMaterial(
-     {color:kind==='black'?0x000000:0xfbbf24}));
-     ring.position.set(pt.x,1.15,pt.z);ring.userData.portal=true;ring.userData.ph=i;
-     scene.add(ring);obs3d.push(ring)}}}});
- // cup sao vang long lay quay phat sang
+  if(o.userData.keep||o.type==='HemisphereLight'||o.type==='DirectionalLight')continue;
+  scene.remove(o)}
+ obs3d=[];scene.background=new THREE.Color(theme.sky);
+ const myIdx=Math.max(0,players.findIndex(x=>x.id===me.id));
+ const lanes=Math.max(players.length,1);
+ const here=maze.path[Math.min(p.pos,maze.path.length-1)];
+ const wallMat=new THREE.MeshLambertMaterial({color:theme.wall});
+ const floorMat=new THREE.MeshLambertMaterial({color:theme.floor});
+ const clearedMat=new THREE.MeshLambertMaterial({color:0xcfc9bd});
+ const wallH=2.6,RAD=9; // chi ve o quanh nguoi choi: me cung lon co nao cung nhe
+ for(let r=Math.max(0,here.r-RAD);r<=Math.min(maze.rows-1,here.r+RAD);r++)
+ for(let c=Math.max(0,here.c-RAD);c<=Math.min(maze.cols-1,here.c+RAD);c++){
+  const cell=maze.cell[r][c],pt=pathXYcell(c,r,myIdx,lanes);
+  const fl=new THREE.Mesh(new THREE.BoxGeometry(3.4,.16,3.4),floorMat);
+  fl.position.set(pt.x,-.08,pt.z);fl.rotation.y=pt.ang;scene.add(fl);
+  const dirs=[[0,-1.7,3.4,.45],[1.7,0,.45,3.4],[0,1.7,3.4,.45],[-1.7,0,.45,3.4]];
+  cell.w.forEach((w,wi)=>{if(!w)return;const[ox,oz,sx,sz]=dirs[wi];
+   const wall=new THREE.Mesh(new THREE.BoxGeometry(sx,wallH,sz),wallMat);
+   const rx=ox*Math.cos(pt.ang)+oz*Math.sin(pt.ang);
+   const rz=-ox*Math.sin(pt.ang)+oz*Math.cos(pt.ang);
+   wall.position.set(pt.x+rx,wallH/2,pt.z+rz);wall.rotation.y=pt.ang;scene.add(wall)})}
+ // vat pham tren duong giai quanh nguoi choi
+ for(let i=Math.max(1,p.pos-14);i<=Math.min(room.total-1,p.pos+34);i++){
+  const kind=tileKind(i,room.total,room.nQ);
+  const cleared=(p.cleared||[]).includes(i)||i<p.pos;
+  const pt=pathXY(i,myIdx,lanes);
+  if(cleared){const fl=new THREE.Mesh(new THREE.BoxGeometry(3,.1,3),clearedMat);
+   fl.position.set(pt.x,.02,pt.z);fl.rotation.y=pt.ang;scene.add(fl);continue}
+  const icon=kind==='obs'?OBS[i%OBS.length]:KIND_ICON[kind];
+  const sz=kind==='black'||kind==='gold'?2.2:kind==='coin'?1:1.55;
+  const s=sprite(icon,sz);s.position.set(pt.x,kind==='coin'?.8:1.25,pt.z);
+  s.userData={baseY:s.position.y,ph:i,sz,portal:kind==='black'||kind==='gold'};
+  scene.add(s);obs3d.push(s);
+  if(s.userData.portal){const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.14,10,32),
+   new THREE.MeshBasicMaterial({color:kind==='black'?0x000000:0xfbbf24}));
+   ring.position.set(pt.x,1.25,pt.z);ring.userData={portal:true,ph:i};
+   scene.add(ring);obs3d.push(ring)}}
+ // cong xuat phat + cup o tam
+ const st=pathXY(0,myIdx,lanes);
+ const gate=sprite('🚪',2.6);gate.position.set(st.x,1.7,st.z);scene.add(gate);
  cup3d=new THREE.Group();
- const cup=sprite('🏆',3.4);cup.position.y=2.2;cup3d.add(cup);
- const star=sprite('⭐',2);star.position.y=4.3;cup3d.add(star);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(2,.16,10,40),
+ const cup=sprite('🏆',3.6);cup.position.y=2.4;cup3d.add(cup);
+ const star=sprite('⭐',2.1);star.position.y=4.6;cup3d.add(star);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.17,10,40),
   new THREE.MeshBasicMaterial({color:0xfbbf24}));
- ring.rotation.x=Math.PI/2;ring.position.y=.25;cup3d.add(ring);
+ ring.rotation.x=Math.PI/2;ring.position.y=.3;cup3d.add(ring);
  cup3d.position.set(0,0,0);scene.add(cup3d);
- // nhan vat 3d tung nguoi
- room.players.forEach((pl,pi)=>{const pp=pathPoint(pl.pos,total,pi,lanes);const z=pp.z;
+ // hat sang than tien
+ const N=260,pos=new Float32Array(N*3),mePt=pathXY(p.pos,myIdx,lanes);
+ for(let i=0;i<N;i++){pos[i*3]=mePt.x+(Math.random()-.5)*46;
+  pos[i*3+1]=Math.random()*7+.4;pos[i*3+2]=mePt.z+(Math.random()-.5)*46}
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ sparkles=new THREE.Points(geo,new THREE.PointsMaterial(
+  {color:0xfff7ae,size:.22,transparent:true,opacity:.9}));
+ scene.add(sparkles);
+ // nhan vat moi nguoi, di trong loi
+ players.forEach((pl,pi)=>{const pp=pathXY(pl.pos,pi,lanes);
   if(!pawn3d[pl.id]){const grp=new THREE.Group();grp.userData.keep=true;
    const body=new THREE.Mesh(new THREE.ConeGeometry(.48,1.15,14),
     new THREE.MeshLambertMaterial({color:[0xef4444,0x2563eb,0x16a34a,0xf59e0b,0x9333ea,0xec4899][pi%6]}));
@@ -287,109 +359,86 @@ function build3d(){init3d();if(!scene||!room)return;
     new THREE.MeshLambertMaterial({color:0xffd9b3}));head.position.y=1.62;grp.add(head);
    const face=sprite(AV[pi%AV.length],.85);face.position.y=2.35;grp.add(face);
    const nm=labelSprite(pl.name.slice(0,10));nm.position.y=3.05;grp.add(nm);
-   grp.position.set(pp.x,0,z);scene.add(grp);pawn3d[pl.id]=grp}
+   grp.position.set(pp.x,0,pp.z);scene.add(grp);pawn3d[pl.id]=grp}
   pawn3d[pl.id].userData.tx=pp.x;pawn3d[pl.id].userData.tz=pp.z})}
+function pathXYcell(c,r,pi,lanes){const g=maze.path[maze.path.length-1];
+ const a=cellXY(c,r),b=cellXY(g.c,g.r);
+ const ang=lanes<=1?0:pi*2.39996,dx=a.x-b.x,dz=a.z-b.z;
+ return{x:dx*Math.cos(ang)-dz*Math.sin(ang),z:dx*Math.sin(ang)+dz*Math.cos(ang),ang}}
 function animate3d(){requestAnimationFrame(animate3d);if(!renderer)return;
  const t=Date.now()/1000;
  obs3d.forEach(s=>{if(s.userData.baseY!=null)
    s.position.y=s.userData.baseY+Math.sin(t*3+s.userData.ph)*.2;
-  if(s.userData.portal)s.rotation.z=t*2.2; // lo hong xoay hut
-  if(s.scale&&s.userData.sz){const sc=1+Math.sin(t*4+s.userData.ph)*.09;
+  if(s.userData.portal)s.rotation.z=t*2.2;
+  if(s.userData.sz){const sc=1+Math.sin(t*4+s.userData.ph)*.09;
    s.scale.set(s.userData.sz*sc,s.userData.sz*sc,1)}});
  if(cup3d){cup3d.rotation.y=t*1.4;cup3d.position.y=Math.sin(t*2)*.25}
+ if(sparkles){sparkles.rotation.y=t*.05;sparkles.position.y=Math.sin(t*1.3)*.35}
  Object.values(pawn3d).forEach(p=>{if(p.userData.tx==null)return;
-  const dx=p.userData.tx-p.position.x;
-  p.position.x+=dx*.06;p.position.z+=(p.userData.tz-p.position.z)*.08;
-  p.position.y=Math.abs(dx)>.08?Math.abs(Math.sin(t*10))*.28:Math.sin(t*2)*.04;
-  p.rotation.y=dx>.08?Math.sin(t*10)*.18:0;
-  const fx=me&&p===pawn3d[me.id]&&Date.now()<fxUntil;
-  if(fx){p.rotation.y=t*14;const sc=Math.max(.25,1-(fxUntil-Date.now())/1600);
-   p.scale.set(sc,sc,sc)}else p.scale.set(1,1,1)});
+  const dx=p.userData.tx-p.position.x,dz=p.userData.tz-p.position.z;
+  p.position.x+=dx*.055;p.position.z+=dz*.055;
+  const moving=Math.abs(dx)+Math.abs(dz)>.08;
+  p.position.y=moving?Math.abs(Math.sin(t*10))*.26:Math.sin(t*2)*.04;
+  if(moving)p.rotation.y=Math.atan2(dx,dz)});
  const meP=me&&pawn3d[me.id];
- const fx=overview?0:(meP?meP.position.x:0),fz=overview?0:(meP?meP.position.z:0);
- camX+=(fx-camX)*.06;window.__camZ=((window.__camZ||0)+(fz-(window.__camZ||0))*.06);
- camera.position.set(camX,camH,(window.__camZ||0)+camH*.55);
- camera.lookAt(camX,0,window.__camZ||0);
+ const fx=(overview?0:(meP?meP.position.x:0))+panX,fz=(overview?0:(meP?meP.position.z:0))+panZ;
+ camX+=(fx-camX)*.06;camZ+=(fz-camZ)*.06;
+ camera.position.set(camX,camH,camZ+camH*.62);camera.lookAt(camX,0,camZ);
  renderer.render(scene,camera)}
-
-function myP(){return room.players.find(p=>p.id===me.id)}
-function render(){const total=room.total,obs=obstacles(total,room.nQ);
- const wait=room.openAt-Date.now();
+// ===== HIEN THI + LUAT CHOI =====
+function render(){if(!room)return;const p=myP();if(!p)return;
+ const total=room.total,wait=room.openAt-Date.now();
  const fin=(room.finishers||[]).length;
- const head=room.winner?'🏆 '+room.winner+' chạm cúp đầu tiên · Đã về đích: '+fin+' người. ':'';
- $('status').textContent=head+(wait>0?
-  '⏰ Đúng '+new Date(room.openAt).toLocaleString('vi-VN')+' mở cửa, còn '+
+ const theme=THEMES[Math.floor(p.pos/60)%THEMES.length];
+ $('status').textContent=(room.winner?'🏆 '+room.winner+' chạm cúp đầu tiên · Đã về đích: '+fin+' người. ':'')+
+  (wait>0?'⏰ Đúng '+new Date(room.openAt).toLocaleString('vi-VN')+' mở cửa, còn '+
    Math.floor(wait/3600000)+' giờ '+Math.floor(wait%3600000/60000)+' phút '+
-   Math.floor(wait%60000/1000)+' giây, mọi người vào chờ nhé!':
-  '🏰 Mê cung đã mở, '+room.players.filter(p=>!p.left).length+
-  ' người đang đua tới Cúp Sao Vàng!');
- const p=myP();
- $('info').textContent='Đường đua '+total+' bước · '+room.nQ+' câu hỏi · Ô '+(p?p.pos:0)+'/'+total+
-  ' · ⭐ '+(p?p.coins||0:0)+' · 🎁 '+(p?p.rewards||0:0)+
-  ' · 🌀Đen '+(p?p.blacks||0:0)+' · 🌟Vàng '+(p?p.golds||0:0)+
-  ' · ❤️ Hồi sinh '+(p?p.revive:0)+'/5 · ✅'+(p?p.correct:0)+' ❌'+(p?p.wrong:0);
- $('rollBtn').disabled=!!(wait>0||busy||(p&&p.pos>=total)||!p||p.left||p.revive<0);
- if(wait>0){if(wait<=5000&&Math.ceil(wait/1000)!==lastWaitS){lastWaitS=Math.ceil(wait/1000);sTick()}
-  setTimeout(render,250)}
+   Math.floor(wait%60000/1000)+' giây!':
+   '🏰 '+theme.name+' · '+players.filter(x=>!x.left).length+' người đang trong mê cung');
+ $('info').textContent='Ô '+p.pos+'/'+total+' · còn '+(total-p.pos)+' bước'+
+  ' · ⭐'+(p.coins||0)+' 🎁'+(p.rewards||0)+' 🌀'+(p.blacks||0)+' 🌟'+(p.golds||0)+
+  ' · ❓Sai hộp '+(p.boxWrong||0)+'/5 · ✅'+(p.correct||0)+' ❌'+(p.wrong||0);
+ const frozen=Date.now()<freezeUntil;
+ $('rollBtn').disabled=!!(wait>0||busy||watching||p.left||p.pos>=total||frozen);
+ $('rollBtn').textContent=frozen?'🧊 Đóng băng '+Math.ceil((freezeUntil-Date.now())/1000)+'s':
+  watching?'👀 Đang ngồi xem':'🎲 Tung xúc xắc';
+ if(wait>0){if(wait<=5000&&Math.ceil(wait/1000)!==lastWaitS){
+   lastWaitS=Math.ceil(wait/1000);sTick()}setTimeout(render,250)}
  else if(lastWaitS!==null){lastWaitS=null;sGate()}
+ if(frozen)setTimeout(render,300);
  if(room.winner&&!winPlayed){winPlayed=true;sWin()}
- try{build3d()}catch(e){console.log(e)}
- $('board').innerHTML=room.players.map((pl,pi)=>{
-  let tiles='';
-  for(let i=0;i<=total;i++){
-   const isCup=i===total,isObs=obs.has(i);
-   const icon=isCup?'🏆':isObs?OBS[i%OBS.length]:(i%7===0&&i>0?'❓':'🌿');
-   tiles+='<div class="tile '+(isCup?'cup':isObs?'obs':icon==='❓'?'q':'')+'">'+icon+
-    (pl.pos===i?'<span class="pawn">'+AV[pi%AV.length]+'<small>'+pl.name+'</small></span>':'')+
-    '</div>'}
-  return '<div class="lane"><div class="laneName">'+AV[pi%AV.length]+' '+pl.name+
-   '<br>Ô '+pl.pos+'/'+total+' · còn '+(total-pl.pos)+' bước'+((room.finishers||[]).includes(pl.name)?' 🏆ĐÃ VỀ ĐÍCH':'')+' · ⭐'+(pl.coins||0)+' 🎁'+(pl.rewards||0)+' ❤️'+Math.max(pl.revive,0)+
-   (pl.left?' · 🚪Đã thoát':'')+'</div>'+tiles+'</div>'}).join('')}
-
-// ===== LO HONG THOI GIAN DEN/VANG + VAT PHAM MOI O + BO DEM =====
-function tileKind(i,total,nQ){if(i<=0||i>=total)return'cup';
- const obs=obstacles(total,nQ);
- if(obs.has(i))return'obs';
- if(i%17===8)return'black';       // lo hong den
- if(i%19===11)return'gold';       // lo hong vang
- if(i%7===0)return'question';
- if(i%5===3)return'reward';       // o thuong
- return'coin'}                    // con lai deu co dong tien
-const KIND_ICON={coin:'⭐',reward:'🎁',black:'🕳️',gold:'🌟',question:'❓'};
-let fxUntil=0;
-const sBlack=()=>{tone(900,0,.7,'sawtooth',.16,60);noiseS(.5,.4,.2,300)};
-const sGold=()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,i*.1,.3,'sine',.17))};
-const sCoin=()=>{tone(1319,0,.09,'square',.1);tone(1760,.07,.16,'square',.1)};
-const sReward=()=>{[659,784,1047].forEach((f,i)=>tone(f,i*.1,.25,'triangle',.16))};
-const sWheel=()=>{for(let i=0;i<14;i++)tone(600+i*45,i*.09,.08,'square',.08)};
-async function patchMe(fn){await db.runTransaction(async tx=>{
- const ref=col(),rm=(await tx.get(ref)).data();
- const ps=rm.players.map(p=>({coins:0,rewards:0,blacks:0,golds:0,cleared:[],...p}));
- const p=ps.find(x=>x.id===me.id);fn(p,rm);
- let upd={players:ps};const alive=ps.filter(x=>!x.left);
- if(p.pos>=rm.total){upd.finishers=[...(rm.finishers||[])];
-   if(!upd.finishers.includes(p.name))upd.finishers.push(p.name);
-   if(!rm.winner)upd.winner=p.name}
- else if(!rm.winner&&alive.length===1&&ps.length>1){upd.winner=alive[0].name;upd.status='finished'}
- tx.update(ref,upd)})}
-function collectRange(p,from,to,rm){ // nhat vat pham tren cac o da qua, o da qua lap phang
- for(let i=from+1;i<=Math.min(to,rm.total-1);i++){
-  if(p.cleared.includes(i))continue;p.cleared.push(i);
-  const k=tileKind(i,rm.total,rm.nQ);
-  if(k==='coin')p.coins++;else if(k==='reward')p.rewards++}}
-async function afterLand(landed){const total=room.total,p=myP();
- const cleared=(p&&p.cleared)||[];
- const kind=tileKind(landed,total,room.nQ);
- if(landed>=total||cleared.includes(landed)&&kind!=='obs')return;
+ $('board').innerHTML=[...players].sort((a,b)=>b.pos-a.pos).slice(0,30).map(pl=>
+  '<div class="laneName">'+pl.name+' · ô '+pl.pos+' · còn '+(total-pl.pos)+
+  ' bước · ⭐'+(pl.coins||0)+(pl.finished?' 🏆ĐÃ VỀ ĐÍCH':'')+(pl.left?' 🚪':'')+'</div>').join('');
+ try{build3d()}catch(e){console.log(e)}}
+async function roll(){if(busy)return;busy=true;buildDice();sDice();
+ const dice=1+Math.floor(Math.random()*6);
+ const d=$('dice3d');
+ d.style.transform='rotateX('+(720+Math.random()*360)+'deg) rotateY('+(720+Math.random()*360)+'deg)';
+ $('status').textContent='🎲 Đang tung...';
+ await new Promise(r=>setTimeout(r,1150));
+ d.style.transform='rotateX(0deg) rotateY(0deg)';
+ d.children[0].textContent=dice;
+ $('status').textContent='🎲 Ra '+dice+' bước!';
+ let landed=0;
+ await patchMe(p=>{const from=p.pos;
+  p.pos=Math.min(room.total,p.pos+dice);landed=p.pos;
+  collectRange(p,from,Math.max(from,landed-1))});
+ for(let i=0;i<dice;i++){await new Promise(r=>setTimeout(r,170));sStep()}
+ busy=false;await afterLand(landed);render()}
+async function afterLand(landed){const p=myP();
+ if(landed>=room.total){sWin();return}
+ const kind=tileKind(landed,room.total,room.nQ);
+ if((p.cleared||[]).includes(landed))return;
  if(kind==='black'){sBlack();fxUntil=Date.now()+1200;
   $('status').textContent='🌀 Lỗ hổng ĐEN hút em lùi lại 3 ô!';
   await new Promise(r=>setTimeout(r,900));
   await patchMe(pl=>{pl.blacks++;pl.pos=Math.max(0,pl.pos-3);
    if(!pl.cleared.includes(landed))pl.cleared.push(landed)});return}
  if(kind==='gold'){sGold();$('wheelBox').classList.remove('hidden');
-  $('wheelNum').textContent='?';$('spinBtn').disabled=false;
-  $('wheelBox').scrollIntoView({behavior:'smooth'});return}
- if(kind==='obs'||kind==='question')askQuestion();
+  $('wheelNum').textContent='?';$('spinBtn').disabled=false;return}
+ if(kind==='obs')askQuestion('obs');
+ else if(kind==='question')askQuestion('box');
  else if(kind==='reward')sReward();else sCoin()}
 async function spinWheel(){$('spinBtn').disabled=true;sWheel();
  const w=$('wheel');w.style.transition='transform 1.4s cubic-bezier(.2,.8,.3,1)';
@@ -401,59 +450,92 @@ async function spinWheel(){$('spinBtn').disabled=true;sWheel();
  await new Promise(r=>setTimeout(r,600));
  $('wheelBox').classList.add('hidden');w.style.transform='';
  let msg='';
- await patchMe((pl,rm)=>{pl.golds++;const from=pl.pos;
-  const to=Math.min(rm.total,from+n);
-  collectRange(pl,from,to,rm); // o dich co chuong ngai thi bi vo hieu hoa, lap phang
-  if(tileKind(to,rm.total,rm.nQ)==='obs')msg='🛡️ Né chướng ngại: ô đích bị vô hiệu hoá, lắp phẳng!';
+ await patchMe(pl=>{pl.golds++;const from=pl.pos,to=Math.min(room.total,from+n);
+  collectRange(pl,from,to);
+  if(tileKind(to,room.total,room.nQ)==='obs')
+   msg='🛡️ Né chướng ngại: ô đích bị vô hiệu hoá, lắp phẳng!';
   pl.pos=to});
- if(msg)$('status').textContent=msg}
-
-async function roll(){if(busy)return;busy=true;sDice();render();
- const dice=1+Math.floor(Math.random()*6);
- $('status').textContent='🎲 Ra '+dice+' bước!';
- for(let i=0;i<dice;i++){await new Promise(r=>setTimeout(r,180));sStep()}
- let landed=0,total=room.total;
- await db.runTransaction(async tx=>{const ref=col(),rm=(await tx.get(ref)).data();
-  const ps=rm.players.map(p=>({...p}));const p=ps.find(x=>x.id===me.id);
-  p.coins=p.coins||0;p.rewards=p.rewards||0;p.cleared=p.cleared||[];
-  const from=p.pos;p.pos=Math.min(total,p.pos+dice);p.lastSeen=Date.now();landed=p.pos;
-  collectRange(p,from,Math.max(from,landed-1),rm);
-  let upd={players:ps};
-  if(p.pos>=total){upd.finishers=[...(rm.finishers||[])];
-   if(!upd.finishers.includes(p.name))upd.finishers.push(p.name);
-   if(!rm.winner)upd.winner=p.name}
-  tx.update(ref,upd)});
- busy=false;
- await afterLand(landed);render()}
-function askQuestion(){sMonster();setTimeout(sQuestion,350);curQ=qs[Math.floor(Math.random()*qs.length)];
+ if(msg)$('status').textContent=msg;render()}
+function askQuestion(mode){qMode=mode;
+ curQ=qs[Math.floor(Math.random()*qs.length)];
+ if(mode==='obs'){sMonster();setTimeout(sQuestion,350);
+  $('qTitle').textContent='👾 Chướng ngại vật! Trả lời đúng để hồi sinh đi tiếp'}
+ else{sQuestion();$('qTitle').textContent='❓ Hộp câu hỏi bắt buộc'}
  $('qBox').classList.remove('hidden');$('fb').textContent='';
- $('qText').textContent='❓ '+(curQ.question||'');
+ $('qText').textContent=curQ.question||'';
  $('qAns').innerHTML=(curQ.options||[]).map((o,i)=>
-  '<button class="ans" onclick="pick('+i+')"><b>'+'ABCD'[i]+'.</b> '+o+'</button>').join('');
- $('qBox').scrollIntoView({behavior:'smooth'})}
+  '<button class="ans" onclick="pick('+i+')"><b>'+'ABCD'[i]+'.</b> '+o+'</button>').join('')}
 async function pick(i){const ok=(curQ.correctIndexes&&curQ.correctIndexes.length?
   curQ.correctIndexes.map(Number):[Number(curQ.correctIndex||0)]).includes(i);
- if(ok)sRight();else{sWrong();setTimeout(sFall,300);setTimeout(sRevive,900)}
- $('fb').textContent=ok?'🎉 Đúng! Vượt qua chướng ngại, đi tiếp nhé!':
-  '🕳️ Sai rồi, rơi xuống hố sâu, hồi sinh lùi 3 ô!';
- await db.runTransaction(async tx=>{const ref=col(),rm=(await tx.get(ref)).data();
-  const ps=rm.players.map(p=>({...p}));const p=ps.find(x=>x.id===me.id);
-  if(ok){p.correct++;p.cleared=p.cleared||[];if(!p.cleared.includes(p.pos))p.cleared.push(p.pos)}else{p.wrong++;p.revive--;p.pos=Math.max(0,p.pos-3);
-   if(p.revive<0)p.left=true}
-  let upd={players:ps};
-  const alive=ps.filter(x=>!x.left);
-  if(!rm.winner&&alive.length===1&&ps.length>1){upd.winner=alive[0].name;upd.status='finished'}
-  tx.update(ref,upd)});
- setTimeout(()=>$('qBox').classList.add('hidden'),1400)}
-async function leave(){if(!confirm('Thoát mê cung? Em sẽ bị loại ngay.'))return;
- await db.runTransaction(async tx=>{const ref=col(),rm=(await tx.get(ref)).data();
-  const ps=rm.players.map(p=>p.id===me.id?{...p,left:true}:p);
-  const alive=ps.filter(x=>!x.left);let upd={players:ps};
-  if(alive.length===1&&ps.length>1){upd.winner=alive[0].name;upd.status='finished'}
-  tx.update(ref,upd)});
+ if(qMode==='obs'){
+  if(ok){sRight();$('fb').textContent='🎉 Đúng! Hồi sinh thành công, nhưng bị đóng băng 10 giây 🧊';
+   await patchMe(p=>{p.correct++;if(!p.cleared.includes(p.pos))p.cleared.push(p.pos)});
+   freezeUntil=Date.now()+10000;setTimeout(sFreeze,400);
+   setTimeout(()=>{$('qBox').classList.add('hidden');render()},1300)}
+  else{sWrong();$('fb').textContent='❌ Chưa đúng, chướng ngại vẫn chặn đường, thử câu khác nhé!';
+   await patchMe(p=>{p.wrong++});
+   setTimeout(()=>askQuestion('obs'),1300)}
+ }else{
+  if(ok){sRight();$('fb').textContent='🎉 Đúng! Mở được Hộp câu hỏi, đi tiếp nhé!';
+   await patchMe(p=>{p.correct++;if(!p.cleared.includes(p.pos))p.cleared.push(p.pos)});
+   setTimeout(()=>$('qBox').classList.add('hidden'),1200)}
+  else{sWrong();let stopped=false;
+   await patchMe(p=>{p.wrong++;p.boxWrong=(p.boxWrong||0)+1;
+    if(p.boxWrong>=5)stopped=true});
+   $('fb').textContent='❌ Sai rồi! Đã sai hộp câu hỏi '+(myP().boxWrong||0)+'/5 lượt';
+   setTimeout(()=>{$('qBox').classList.add('hidden');
+    if(stopped)$('stopBox').classList.remove('hidden')},1400)}}
+ render()}
+async function chooseStop(choice){$('stopBox').classList.add('hidden');
+ if(choice==='watch'){watching=true;render()}
+ else if(choice==='restart'){await patchMe(p=>{p.pos=0;p.boxWrong=0;p.cleared=[];
+   p.finished=false});builtKey='';render()}
+ else leave()}
+async function leave(){if(!confirm('Thoát mê cung?'))return;
+ await patchMe(p=>{p.left=true});
  localStorage.removeItem('giantSession');location.href='../../index.html?home=1'}
-const p=new URLSearchParams(location.search);
-if(p.get('roomcode'))$('codeIn').value=p.get('roomcode');
+
+// Phong to thu nho: nut +/-, lan chuot, chum hai ngon tren dien thoai
+document.addEventListener('wheel',e=>{if($('playBox').classList.contains('hidden'))return;
+ camH=Math.max(9,Math.min(110,camH+(e.deltaY>0?4:-4)))},{passive:true});
+let pinchD=0;
+document.addEventListener('touchmove',e=>{
+ if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX;
+  const dy=e.touches[0].clientY-e.touches[1].clientY;
+  const d=Math.hypot(dx,dy);
+  if(pinchD)camH=Math.max(9,Math.min(110,camH+(pinchD-d)*.12));
+  pinchD=d}},{passive:true});
+document.addEventListener('touchend',()=>pinchD=0);
+// Keo chuot / vuot ngon tay qua lai de nhin quanh me cung
+let drag=null,velX=0,velZ=0;
+function recenter(){panX=0;panZ=0;velX=0;velZ=0;overview=false;camH=24}
+const board3dEl=$('board3d');
+board3dEl.addEventListener('pointerdown',e=>{
+ drag={x:e.clientX,y:e.clientY,t:Date.now()};velX=0;velZ=0;
+ board3dEl.style.cursor='grabbing';
+ try{board3dEl.setPointerCapture(e.pointerId)}catch(err){}});
+board3dEl.addEventListener('pointermove',e=>{
+ if(!drag)return;
+ // Man hinh xoay ngang tren dien thoai doc: doi truc keo cho dung huong tay
+ const portrait=window.innerHeight>window.innerWidth&&window.innerWidth<=900;
+ let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(portrait){const t=dx;dx=dy;dy=-t}
+ const k=camH*.0016; // zoom xa keo nhanh, zoom gan keo cham
+ panX-=dx*k;panZ-=dy*k;
+ velX=-dx*k;velZ=-dy*k;
+ drag={x:e.clientX,y:e.clientY,t:Date.now()}});
+function endDrag(){drag=null;board3dEl.style.cursor='grab'}
+board3dEl.addEventListener('pointerup',endDrag);
+board3dEl.addEventListener('pointercancel',endDrag);
+board3dEl.addEventListener('dblclick',recenter);
+// Quan tinh sau khi tha tay: me cung troi tiep roi cham dan
+setInterval(()=>{if(drag||(!velX&&!velZ))return;
+ panX+=velX;panZ+=velZ;velX*=.92;velZ*=.92;
+ if(Math.abs(velX)<.001)velX=0;if(Math.abs(velZ)<.001)velZ=0},16);
+const urlP=new URLSearchParams(location.search);
+if(urlP.get('roomcode'))$('codeIn').value=urlP.get('roomcode');
 try{const s=JSON.parse(localStorage.getItem('giantSession')||'null');
  if(s){$('codeIn').value=s.roomCode;$('nameIn').value=s.name}}catch(e){}
-</script><script src="../../js/music.js?v=20261226"></script></body></html>
+</script>
+<script src="../../js/music.js?v=20261226"></script>
+</body></html>
