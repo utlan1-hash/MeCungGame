@@ -1,0 +1,3 @@
+// Bo sung vao Firestore Rules (giu nguyen rules cu, chi them ngan game moi khi can)
+// Phong choi cua game moi dat ten rieng, vi du gameRooms_game_mau:
+// match /gameRooms_{game}/{id} { allow read, write: if true; }

@@ -27,10 +27,14 @@ async function createRoomLink(){
  let code='';try{
   for(let i=0;i<10;i++){code=String(Math.floor(100000+Math.random()*900000));
    const ex=await db.collection('mazeRoomCodes').doc(code).get();if(!ex.exists)break}
-  await db.collection('mazeRoomCodes').doc(code).set({gvuid:T.user.uid,
+  const gameSel=($('roomGame')||{}).value||'me-cung';
+  await db.collection('mazeRoomCodes').doc(code).set({gvuid:T.user.uid,game:gameSel,
    sets:allSets?'all':setIdx,setNames:setIdx.map(i=>T.sets[i].name),classes:classNames,free:free,createdAt:Date.now()});
  }catch(e){return alert('Chưa lưu được mã phòng. Kiểm tra Firestore Rules có mazeRoomCodes chưa nhé.')}
- const link=location.origin+location.pathname.replace('teacher.html','index.html')+'?roomcode='+code;
+ const gameSel2=($('roomGame')||{}).value||'me-cung';
+ const link=gameSel2==='me-cung'
+  ?location.origin+location.pathname.replace('teacher.html','index.html')+'?roomcode='+code
+  :location.origin+location.pathname.replace('teacher.html','games/'+gameSel2+'/')+'?roomcode='+code;
  const rc=$('roomCodeOut');if(rc)rc.value=code;
  $('roomLink').value=link;$('roomLink').select();document.execCommand('copy');
  loadRoomHistory();
@@ -51,7 +55,7 @@ async function loadRoomHistory(){
      :(r.sets==='all'?'Tất cả bộ câu hỏi':(r.sets||[]).map(i=>(T.sets[i]||{}).name||('Bộ '+(i+1))).join(' + '));
    const cls=[...(r.classes||[]),...(r.free?['Chơi tự do']:[])].join(', ');
    return '<div style="border:1.5px solid #fecaca;border-radius:12px;padding:10px;margin:8px 0;background:#fff7ed">'+
-    '<b style="font-size:24px;letter-spacing:4px">'+r.code+'</b> <span>'+when+'</span><br>'+
+     '<b style="font-size:24px;letter-spacing:4px">'+r.code+'</b> <span>'+when+'</span> 🎮 '+(r.game||'me-cung')+'<br>'+
     '📚 '+esc(sets)+'<br>🏫 '+esc(cls||'Chơi tự do')+'<br>'+
     '<button class="small blue" onclick="copyRoomCode(\''+r.code+'\')">📋 Sao chép mã</button> '+
     '<button class="small green" onclick="copyRoomLink(\''+r.code+'\')">🔗 Sao chép link</button> '+
@@ -63,7 +67,10 @@ function copyText(t){const i=document.createElement('input');i.value=t;document.
  i.select();document.execCommand('copy');i.remove()}
 function copyRoomCode(code){copyText(code);const o=$('roomCodeOut');if(o)o.value=code;alert('Đã sao chép mã phòng '+code)}
 function copyRoomLink(code){
- const link=location.origin+location.pathname.replace('teacher.html','index.html')+'?roomcode='+code;
+ const gameSel2=($('roomGame')||{}).value||'me-cung';
+ const link=gameSel2==='me-cung'
+  ?location.origin+location.pathname.replace('teacher.html','index.html')+'?roomcode='+code
+  :location.origin+location.pathname.replace('teacher.html','games/'+gameSel2+'/')+'?roomcode='+code;
  copyText(link);const o=$('roomLink');if(o)o.value=link;
  const c=$('roomCodeOut');if(c)c.value=code;alert('Đã sao chép link phòng '+code)}
 async function deleteRoomCode(code){

@@ -23,6 +23,7 @@ async function enterRoomCode(){
   const d=await db.collection('mazeRoomCodes').doc(code).get();
   if(!d.exists){msg.innerHTML='<span class="err">Mã phòng không đúng, kiểm tra lại nhé.</span>';return}
   const r=d.data();window.teacherRoomCode=code;
+  if(r.game&&r.game!=='me-cung'){location.href='games/'+r.game+'/?roomcode='+code;return}
   if(!await loadTeacherByUid(r.gvuid))return;
   const idx=r.sets==='all'?gvSets.map((_,i)=>i):(r.sets||[]);
   startWithSets(idx,r.classes||[],!!r.free);

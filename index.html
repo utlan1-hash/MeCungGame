@@ -14,6 +14,8 @@
 <div id="join" class="card joinGlass"><h2>🎮 Học sinh vào chơi</h2>
 <input id="roomCodeIn" inputmode="numeric" maxlength="6" placeholder="Nhập mã phòng giáo viên cung cấp" onkeydown="if(event.key==='Enter')enterRoomCode()">
 <button class="big" onclick="enterRoomCode()">Vào phòng</button><p id="msg"></p></div>
+<div id="gameList" class="card joinGlass"><h2>🎮 Danh Sách Game</h2>
+<div id="gameCards"><p>Đang tải danh sách game...</p></div></div>
 <div id="who" class="card hidden"><h2 id="whoTitle"></h2>
 <label>Lớp</label><select id="stClass" onchange="fillStudents()"></select>
 <label>Tên của em</label><select id="stName"></select>
@@ -53,5 +55,5 @@
 <button class="big" onclick="location.reload()">🔁 Chơi ván khác</button></div>
 </div>
 <script src="js/firebase-config.js"></script><script src="js/home-auth.js"></script><script src="js/home.js"></script>
-<script src="js/game.js?v=20261225ngang"></script><script src="js/student-sets.js?v=20261225refresh"></script>
-</body></html>
+<script src="js/game.js?v=20261225ngang"></script><script src="js/student-sets.js?v=20261225games"></script>
+<script src="js/game-list.js?v=20261225games"></script></body></html>

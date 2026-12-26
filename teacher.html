@@ -88,6 +88,11 @@
 <h3>📚 Bộ câu hỏi (chọn nhiều bộ)</h3>
 <div class="row"><button class="small blue" onclick="checkAllRoomSets(true)">☑ Chọn tất cả</button>
 <button class="small gray" onclick="checkAllRoomSets(false)">☐ Bỏ chọn tất cả</button></div>
+<label>🎮 Chọn game cho phòng này</label>
+<select id="roomGame"><option value="me-cung">⭐ Mê Cung Sao Vàng</option>
+<option value="game-mau">🎲 game-mau (ngăn game mới)</option>
+<option value="me-cung-sieu-to">🏰 Mê Cung Siêu To Khổng Lồ</option></select>
+<p style="font-size:14px">Thêm game mới: tải thư mục game vào <b>games/</b> trên GitHub, game tự hiện trong Danh Sách Game; thêm 1 dòng option ở đây với value đúng tên thư mục.</p>
 <div id="roomSets"></div>
 <h3>🏫 Lớp học (chọn nhiều lớp)</h3>
 <label><input type="checkbox" id="roomFree" style="width:auto"> 🎮 Chơi tự do (học sinh tự nhập tên)</label>
@@ -106,4 +111,15 @@
 <script src="js/teacher/profile.js"></script><script src="js/teacher/classes.js"></script>
 <script src="js/teacher/question-bank.js"></script><script src="js/teacher/docx-import.js"></script>
 <script src="js/teacher/room.js?v=20261224jroom"></script><script src="js/teacher/main.js"></script>
+
+<div class="card hidden" id="communityCard">
+<h2>🌍 Bộ câu hỏi cộng đồng</h2>
+<p>Chia sẻ bộ câu hỏi của mình cho mọi giáo viên dùng chung, hoặc chép bộ của đồng nghiệp về kho riêng để sửa và tạo phòng.</p>
+<label>Chọn bộ của tôi để chia sẻ</label>
+<select id="shareSetSel"></select>
+<button class="green" style="width:100%" onclick="shareMySet()">🌍 Chia sẻ cho cộng đồng</button>
+<button class="blue" style="width:100%;margin-top:8px" onclick="loadCommunity()">🔄 Tải danh sách cộng đồng</button>
+<div id="communityList"><p>Bấm tải danh sách để xem các bộ đã chia sẻ.</p></div>
+</div>
+<script src="js/teacher/community.js?v=20261226"></script>
 </body></html>

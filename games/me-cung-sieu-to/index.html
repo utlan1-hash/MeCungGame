@@ -1,0 +1,391 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mê Cung Siêu To Khổng Lồ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",sans-serif;color:#fff;min-height:100vh;
+background:radial-gradient(1000px 600px at 80% 0,#7c3aed,#312e81 55%,#0f172a)}
+.card{max-width:680px;margin:16px auto;background:rgba(15,10,40,.35);backdrop-filter:blur(6px);
+border:2px solid rgba(255,255,255,.5);border-radius:20px;padding:20px;text-shadow:0 2px 6px #000}
+h1,h2{text-align:center;color:#fde68a;margin:6px}
+input,select{width:100%;padding:12px;font-size:17px;border-radius:12px;border:0;margin:6px 0}
+button{padding:12px 18px;font-size:17px;font-weight:800;border:0;border-radius:14px;
+background:#f59e0b;color:#fff;cursor:pointer;margin:5px}
+.big{width:100%}.ans{display:block;width:100%;text-align:left;background:rgba(255,255,255,.2);
+border:2px solid rgba(255,255,255,.6)}
+#board{overflow-x:auto;padding:14px 6px;background:linear-gradient(180deg,#14532d,#052e16);
+border-top:6px solid #fbbf24;border-bottom:6px solid #fbbf24}
+.tile{display:none!important}.lane{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:10px 0;min-width:max-content}
+.laneName{position:sticky;left:0;z-index:3;background:rgba(0,0,0,.65);border-radius:10px;
+padding:6px 10px;font-weight:800;min-width:150px}
+.tile{width:52px;height:52px;flex:0 0 52px;border-radius:14px;display:flex;align-items:center;
+justify-content:center;font-size:27px;position:relative;
+background:linear-gradient(145deg,#fef3c7,#fde68a);border:2px solid #b45309;
+box-shadow:inset 0 -6px 10px rgba(180,83,9,.35)}
+.tile.obs{background:linear-gradient(145deg,#fecaca,#f87171);border-color:#991b1b}
+.tile.q{background:linear-gradient(145deg,#bfdbfe,#60a5fa);border-color:#1d4ed8}
+.tile.cup{width:74px;flex-basis:74px;font-size:44px;background:radial-gradient(circle,#fff7ed,#fbbf24);
+border:4px solid #f59e0b;box-shadow:0 0 26px #fbbf24}
+.pawn{position:absolute;top:-24px;font-size:30px;filter:drop-shadow(0 4px 3px #0009);z-index:2}
+.pawn small{display:block;font-size:10px;background:#fff;color:#111;border-radius:6px;padding:0 3px}
+.hidden{display:none!important}
+@media(max-width:820px){.card{margin:8px;padding:14px}.tile{width:44px;height:44px;flex-basis:44px}}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../js/firebase-config.js"></script></head><body>
+<h1>🏰 MÊ CUNG SIÊU TO KHỔNG LỒ ⭐</h1>
+<p style="text-align:center"><a href="../../index.html?home=1" style="color:#fde68a">🏠 Danh Sách Game</a></p>
+
+<div class="card" id="enterBox">
+<h2>🎮 Vào mê cung</h2>
+<input id="codeIn" inputmode="numeric" maxlength="6" placeholder="Mã phòng giáo viên gửi">
+<input id="nameIn" placeholder="Tên của em">
+<label>⏰ Giờ mở cửa mê cung (người đầu tiên tạo phòng hẹn giờ, để trống = mở ngay)</label>
+<input id="openIn" type="datetime-local">
+<button class="big" onclick="enter()">🚪 Bước vào mê cung</button>
+<p id="msg"></p>
+<p>Luật chơi: mỗi người một lối đi riêng, số bước bằng nhau và dài hơn gấp đôi số câu hỏi.
+Chỉ khi bước trúng <b>quái vật dễ thương, hố sâu, rào cản</b> hay <b>Hộp câu hỏi ❓</b> mới phải trả lời.
+Đúng thì đi tiếp, sai thì rơi xuống hố và <b>hồi sinh tối đa 5 lượt</b>. Hết hồi sinh là bị loại.
+Mỗi ô đều có 🪙 đồng tiền, 🎁 ô thưởng, chướng ngại hoặc ❓.
+<b>🌀 Lỗ hổng đen</b> hút lùi 3 ô, <b>🌟 lỗ hổng vàng</b> quay thưởng tiến tối đa 3 bước và vô hiệu hoá chướng ngại ở ô đích.
+Ô đã qua lắp phẳng, hết chướng ngại. Ai tới <b>Cúp Sao Vàng 🏆⭐</b> trước là thắng!</p></div>
+
+<div id="playBox" class="hidden">
+<div class="card"><h2 id="status"></h2><p id="info" style="text-align:center;font-weight:800"></p>
+<div style="text-align:center">
+<button id="rollBtn" onclick="roll()">🎲 Tung xúc xắc</button>
+<button onclick="leave()" style="background:#991b1b">🚪 Thoát</button>
+<button id="soundBtn" onclick="toggleSound()" style="background:#2563eb">🔊 Âm thanh: Bật</button></div></div>
+<div id="board3d" style="height:62vh;min-height:340px"></div><div id="board"></div>
+<div class="card hidden" id="wheelBox" style="text-align:center">
+<h2>🌀 LỖ HỔNG VÀNG! Quay thưởng tiến bước</h2>
+<div id="wheel" style="font-size:90px;display:inline-block">🎡</div>
+<div id="wheelNum" style="font-size:44px;font-weight:900;color:#fde68a">?</div>
+<button class="big" id="spinBtn" onclick="spinWheel()">🎡 Quay ngay</button></div>
+<div class="card hidden" id="qBox"><h2 id="qText"></h2><div id="qAns"></div><p id="fb"></p></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+// ===== HIEU UNG AM THANH DAY DU (WebAudio, khong can file nhac) =====
+let AC=null,soundOn=true,musicTimer=null,noteI=0,stepAlt=false,lastWaitS=null,winPlayed=false;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+ if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,t0,dur,type,vol,slide){if(!soundOn||!audio())return;
+ const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';
+ o.frequency.setValueAtTime(f,AC.currentTime+t0);
+ if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+t0+dur);
+ gn.gain.setValueAtTime(vol||.15,AC.currentTime+t0);
+ gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t0+dur);
+ o.connect(gn).connect(AC.destination);o.start(AC.currentTime+t0);
+ o.stop(AC.currentTime+t0+dur+.02)}
+function noiseS(t0,dur,vol,freq){if(!soundOn||!audio())return;
+ const len=AC.sampleRate*dur,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ const src=AC.createBufferSource();src.buffer=buf;
+ const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||800;
+ const gn=AC.createGain();gn.gain.value=vol||.2;
+ src.connect(f).connect(gn).connect(AC.destination);src.start(AC.currentTime+t0)}
+const sClick=()=>tone(900,0,.07,'square',.06,500);
+const sDice=()=>{for(let i=0;i<9;i++)noiseS(i*.09,.05,.22,2600)};
+const sStep=()=>{stepAlt=!stepAlt;noiseS(0,.09,.16,stepAlt?520:680);
+ tone(stepAlt?95:85,0,.08,'sine',.1,55)};
+const sMonster=()=>{tone(180,0,.35,'sawtooth',.16,90);tone(240,.12,.3,'square',.1,120)};
+const sQuestion=()=>{tone(660,0,.14,'sine',.16);tone(880,.13,.2,'sine',.16)};
+const sRight=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.24,'triangle',.18))};
+const sWrong=()=>{tone(220,0,.3,'sawtooth',.12,150);tone(185,.16,.35,'sawtooth',.12,120)};
+const sFall=()=>{tone(700,0,.55,'sine',.18,90);noiseS(.45,.25,.2,400)};
+const sRevive=()=>{[392,523,659,784].forEach((f,i)=>tone(f,i*.12,.3,'sine',.16))};
+const sGate=()=>{[262,392,523,659,784].forEach((f,i)=>tone(f,i*.16,.4,'triangle',.18));
+ noiseS(0,.8,.08,1200)};
+const sTick=()=>tone(1100,0,.08,'square',.1);
+const sWin=()=>{[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>
+ tone(f,i*.16,.35,'triangle',.2));for(let i=0;i<6;i++)noiseS(.9+i*.12,.18,.08,4200)};
+const MELODY=[523,587,659,784,659,587,523,587,659,659,587,587,523,587,659,784,880,784,659,587,523,0,587,0];
+function startMusic(){if(musicTimer||!soundOn)return;audio();
+ musicTimer=setInterval(()=>{if(!soundOn)return;const n=MELODY[noteI%MELODY.length];noteI++;
+  if(n)tone(n,0,.26,'triangle',.045)},300)}
+function toggleSound(){soundOn=!soundOn;
+ $('soundBtn').textContent=soundOn?'🔊 Âm thanh: Bật':'🔇 Âm thanh: Tắt';
+ if(soundOn){audio();startMusic();sClick()}
+ else{clearInterval(musicTimer);musicTimer=null}}
+document.addEventListener('click',e=>{audio();startMusic();
+ if(e.target.closest('button'))sClick()});
+
+const OBS=['👾','🐲','🦖','🕳️','🚧','🦂','🐙','🌵','🪨','🦇'];
+const AV=['🦊','🐰','🐼','🦁','🐯','🐸','🦄','🐵'];
+let qs=[],roomCode='',me=null,room=null,unsub=null,curQ=null,busy=false;
+const col=()=>db.collection('giantMazeRooms').doc(roomCode);
+function obstacles(total,nQ){const s=new Set();let seed=total*7+nQ*13;
+ const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+ while(s.size<Math.min(nQ,total-2)){const i=2+Math.floor(rnd()*(total-3));s.add(i)}
+ return s}
+async function enter(){const code=$('codeIn').value.trim(),name=$('nameIn').value.trim();
+ if(!/^\d{6}$/.test(code)||name.length<2){$('msg').textContent='Nhập mã 6 số và tên của em nhé.';return}
+ $('msg').textContent='Đang mở cổng mê cung...';
+ try{const d=await db.collection('mazeRoomCodes').doc(code).get();
+  if(!d.exists){$('msg').textContent='Mã phòng không đúng.';return}
+  const r=d.data();
+  const t=await db.collection('mazeTeachers').doc(r.gvuid).get();
+  const sets=t.data().sets||[];
+  const idx=r.sets==='all'?sets.map((_,i)=>i):(r.sets||[]);
+  qs=idx.flatMap(i=>(sets[i]||{}).questions||[]);
+  if(!qs.length){$('msg').textContent='Bộ câu hỏi chưa có câu nào.';return}
+  roomCode=code;
+  const idKey='giantId_'+name;let id=localStorage.getItem(idKey);
+  if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+   localStorage.setItem(idKey,id)}
+  me={id,name};
+  const total=qs.length*2+10; // tong buoc dai hon gap doi so cau hoi
+  await db.runTransaction(async tx=>{const ref=col(),snap=await tx.get(ref);
+   if(!snap.exists){tx.set(ref,{code,total,nQ:qs.length,
+     openAt:$('openIn').value?new Date($('openIn').value).getTime():Date.now(),
+     hostId:id,status:'open',winner:'',
+     players:[{...me,pos:0,revive:5,correct:0,wrong:0,left:false,lastSeen:Date.now()}]})}
+   else{const rm=snap.data();const ps=rm.players.map(p=>({...p}));
+    const old=ps.find(p=>p.id===id);
+    if(old){old.left=false;old.lastSeen=Date.now()}
+    else ps.push({...me,pos:0,revive:5,correct:0,wrong:0,left:false,lastSeen:Date.now()});
+    tx.update(ref,{players:ps})}});
+  localStorage.setItem('giantSession',JSON.stringify({roomCode,name}));
+  $('enterBox').classList.add('hidden');$('playBox').classList.remove('hidden');
+  listen();
+ }catch(e){$('msg').textContent='Không vào được ('+(e.code||e.message)+'). Kiểm tra Rules có giantMazeRooms chưa nhé.'}}
+function listen(){if(unsub)unsub();unsub=col().onSnapshot(s=>{
+ if(s.exists){room=s.data();render()}})}
+
+// ===== ME CUNG 3D CU DONG: vach thap gon, loi di rong hon than nguoi =====
+let scene,camera,renderer,pawn3d={},obs3d=[],cup3d=null,camX=0;
+function sprite(txt,size){const c=document.createElement('canvas');c.width=c.height=128;
+ const x=c.getContext('2d');x.font='96px serif';x.textAlign='center';x.textBaseline='middle';
+ x.fillText(txt,64,68);const sp=new THREE.Sprite(new THREE.SpriteMaterial(
+ {map:new THREE.CanvasTexture(c),transparent:true}));sp.scale.set(size,size,1);return sp}
+function init3d(){if(renderer||!window.THREE)return;
+ const box=$('board3d');
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);
+ scene.fog=new THREE.Fog(0x87ceeb,30,90);
+ camera=new THREE.PerspectiveCamera(55,box.clientWidth/box.clientHeight,.1,200);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setSize(box.clientWidth,box.clientHeight);box.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x2e7d32,1.05));
+ const sun=new THREE.DirectionalLight(0xfff2cc,.9);sun.position.set(10,20,10);scene.add(sun);
+ animate3d()}
+function build3d(){init3d();if(!scene||!room)return;
+ // xoa canh cu tru pawn
+ for(let i=scene.children.length-1;i>=0;i--){const o=scene.children[i];
+  if(o.userData.keep)continue;if(o.type==='Mesh'||o.type==='Sprite')scene.remove(o)}
+ obs3d=[];const total=room.total,obs=obstacles(total,room.nQ);
+ const lanes=Math.max(room.players.length,1),laneW=3.4; // loi di rong 3.4, than nguoi ~0.9
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(total*2.2+16,lanes*laneW+10),
+  new THREE.MeshLambertMaterial({color:0x2e7d32}));
+ ground.rotation.x=-Math.PI/2;ground.position.set(total*1.1,-.06,0);scene.add(ground);
+ const tileGeo=new THREE.BoxGeometry(1.9,.18,2.9); // o loi di rong hon than nguoi nhieu lan
+ const wallGeo=new THREE.BoxGeometry(2.1,.75,.35); // vach thap gon
+ const wallMat=new THREE.MeshLambertMaterial({color:0x166534});
+ const cols=[0xfef3c7,0xfde68a,0xbfdbfe,0xfbcfe8];
+ room.players.forEach((pl,pi)=>{const z=(pi-(lanes-1)/2)*laneW;
+  for(let i=0;i<=total;i++){const x=i*2.2;
+   const kind=tileKind(i,total,room.nQ);
+   const cleared=(pl.cleared||[]).includes(i)||i<pl.pos;
+   const t=new THREE.Mesh(tileGeo,new THREE.MeshLambertMaterial(
+    {color:cleared?0xd6d3cd:i===total?0xfbbf24:kind==='obs'?0xf87171:
+     kind==='black'?0x111827:kind==='gold'?0xfde047:cols[i%4]}));
+   if(cleared)t.scale.y=.35; // o da qua lap phang
+   t.position.set(x,0,z);scene.add(t);
+   [-1.62,1.62].forEach(dz=>{const w=new THREE.Mesh(wallGeo,wallMat);
+    w.position.set(x,.38,z+dz);scene.add(w)}); // vach nho gon hai ben loi di
+   if(!cleared&&i>0&&i<total){const icon=kind==='obs'?OBS[i%OBS.length]:KIND_ICON[kind];
+    const sz=kind==='black'||kind==='gold'?2.1:kind==='coin'?0.95:1.45;
+    const s=sprite(icon,sz);s.position.set(x,kind==='coin'?.75:1.15,z);
+    s.userData.baseY=s.position.y;s.userData.ph=i+pi*3;s.userData.sz=sz;
+    s.userData.portal=(kind==='black'||kind==='gold');
+    scene.add(s);obs3d.push(s);
+    if(kind==='black'||kind==='gold'){const ring=new THREE.Mesh(
+     new THREE.TorusGeometry(.95,.13,10,32),new THREE.MeshBasicMaterial(
+     {color:kind==='black'?0x000000:0xfbbf24}));
+     ring.position.set(x,1.15,z);ring.userData.portal=true;ring.userData.ph=i;
+     scene.add(ring);obs3d.push(ring)}}}});
+ // cup sao vang long lay quay phat sang
+ cup3d=new THREE.Group();
+ const cup=sprite('🏆',3.4);cup.position.y=2.2;cup3d.add(cup);
+ const star=sprite('⭐',2);star.position.y=4.3;cup3d.add(star);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(2,.16,10,40),
+  new THREE.MeshBasicMaterial({color:0xfbbf24}));
+ ring.rotation.x=Math.PI/2;ring.position.y=.25;cup3d.add(ring);
+ cup3d.position.set(total*2.2,0,0);scene.add(cup3d);
+ // nhan vat 3d tung nguoi
+ room.players.forEach((pl,pi)=>{const z=(pi-(lanes-1)/2)*laneW;
+  if(!pawn3d[pl.id]){const grp=new THREE.Group();grp.userData.keep=true;
+   const body=new THREE.Mesh(new THREE.ConeGeometry(.48,1.15,14),
+    new THREE.MeshLambertMaterial({color:[0xef4444,0x2563eb,0x16a34a,0xf59e0b,0x9333ea,0xec4899][pi%6]}));
+   body.position.y=.75;grp.add(body);
+   const head=new THREE.Mesh(new THREE.SphereGeometry(.36,16,12),
+    new THREE.MeshLambertMaterial({color:0xffd9b3}));head.position.y=1.62;grp.add(head);
+   const face=sprite(AV[pi%AV.length],.85);face.position.y=2.35;grp.add(face);
+   const nm=sprite(pl.name.slice(0,8),1.15);nm.position.y=3.05;grp.add(nm);
+   grp.position.set(0,0,z);scene.add(grp);pawn3d[pl.id]=grp}
+  pawn3d[pl.id].userData.tx=pl.pos*2.2;pawn3d[pl.id].userData.tz=z})}
+function animate3d(){requestAnimationFrame(animate3d);if(!renderer)return;
+ const t=Date.now()/1000;
+ obs3d.forEach(s=>{if(s.userData.baseY!=null)
+   s.position.y=s.userData.baseY+Math.sin(t*3+s.userData.ph)*.2;
+  if(s.userData.portal)s.rotation.z=t*2.2; // lo hong xoay hut
+  if(s.scale&&s.userData.sz){const sc=1+Math.sin(t*4+s.userData.ph)*.09;
+   s.scale.set(s.userData.sz*sc,s.userData.sz*sc,1)}});
+ if(cup3d){cup3d.rotation.y=t*1.4;cup3d.position.y=Math.sin(t*2)*.25}
+ Object.values(pawn3d).forEach(p=>{if(p.userData.tx==null)return;
+  const dx=p.userData.tx-p.position.x;
+  p.position.x+=dx*.06;p.position.z+=(p.userData.tz-p.position.z)*.08;
+  p.position.y=Math.abs(dx)>.08?Math.abs(Math.sin(t*10))*.28:Math.sin(t*2)*.04;
+  p.rotation.y=dx>.08?Math.sin(t*10)*.18:0;
+  const fx=me&&p===pawn3d[me.id]&&Date.now()<fxUntil;
+  if(fx){p.rotation.y=t*14;const sc=Math.max(.25,1-(fxUntil-Date.now())/1600);
+   p.scale.set(sc,sc,sc)}else p.scale.set(1,1,1)});
+ const meP=me&&pawn3d[me.id];
+ const focusX=meP?meP.position.x:0;
+ camX+=(focusX-camX)*.05;
+ camera.position.set(camX-7,8.5,11);camera.lookAt(camX+4,0,0);
+ renderer.render(scene,camera)}
+
+function myP(){return room.players.find(p=>p.id===me.id)}
+function render(){const total=room.total,obs=obstacles(total,room.nQ);
+ const wait=room.openAt-Date.now();
+ $('status').textContent=room.winner?'🏆 '+room.winner+' đoạt Cúp Sao Vàng!':
+  wait>0?'⏰ Đúng '+new Date(room.openAt).toLocaleString('vi-VN')+' mở cửa, còn '+
+   Math.floor(wait/3600000)+' giờ '+Math.floor(wait%3600000/60000)+' phút '+
+   Math.floor(wait%60000/1000)+' giây, mọi người vào chờ nhé!':
+  '🏰 Mê cung đã mở, đua tới Cúp Sao Vàng!';
+ const p=myP();
+ $('info').textContent='Đường đua '+total+' bước · '+room.nQ+' câu hỏi · Ô '+(p?p.pos:0)+'/'+total+
+  ' · 🪙 '+(p?p.coins||0:0)+' · 🎁 '+(p?p.rewards||0:0)+
+  ' · 🌀Đen '+(p?p.blacks||0:0)+' · 🌟Vàng '+(p?p.golds||0:0)+
+  ' · ❤️ Hồi sinh '+(p?p.revive:0)+'/5 · ✅'+(p?p.correct:0)+' ❌'+(p?p.wrong:0);
+ $('rollBtn').disabled=!!(wait>0||room.winner||busy||!p||p.left||p.revive<0);
+ if(wait>0){if(wait<=5000&&Math.ceil(wait/1000)!==lastWaitS){lastWaitS=Math.ceil(wait/1000);sTick()}
+  setTimeout(render,250)}
+ else if(lastWaitS!==null){lastWaitS=null;sGate()}
+ if(room.winner&&!winPlayed){winPlayed=true;sWin()}
+ try{build3d()}catch(e){console.log(e)}
+ $('board').innerHTML=room.players.map((pl,pi)=>{
+  let tiles='';
+  for(let i=0;i<=total;i++){
+   const isCup=i===total,isObs=obs.has(i);
+   const icon=isCup?'🏆':isObs?OBS[i%OBS.length]:(i%7===0&&i>0?'❓':'🌿');
+   tiles+='<div class="tile '+(isCup?'cup':isObs?'obs':icon==='❓'?'q':'')+'">'+icon+
+    (pl.pos===i?'<span class="pawn">'+AV[pi%AV.length]+'<small>'+pl.name+'</small></span>':'')+
+    '</div>'}
+  return '<div class="lane"><div class="laneName">'+AV[pi%AV.length]+' '+pl.name+
+   '<br>Ô '+pl.pos+'/'+total+' · 🪙'+(pl.coins||0)+' 🎁'+(pl.rewards||0)+' ❤️'+Math.max(pl.revive,0)+
+   (pl.left?' · 🚪Đã thoát':'')+'</div>'+tiles+'</div>'}).join('')}
+
+// ===== LO HONG THOI GIAN DEN/VANG + VAT PHAM MOI O + BO DEM =====
+function tileKind(i,total,nQ){if(i<=0||i>=total)return'cup';
+ const obs=obstacles(total,nQ);
+ if(obs.has(i))return'obs';
+ if(i%17===8)return'black';       // lo hong den
+ if(i%19===11)return'gold';       // lo hong vang
+ if(i%7===0)return'question';
+ if(i%5===3)return'reward';       // o thuong
+ return'coin'}                    // con lai deu co dong tien
+const KIND_ICON={coin:'🪙',reward:'🎁',black:'🕳️',gold:'🌟',question:'❓'};
+let fxUntil=0;
+const sBlack=()=>{tone(900,0,.7,'sawtooth',.16,60);noiseS(.5,.4,.2,300)};
+const sGold=()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,i*.1,.3,'sine',.17))};
+const sCoin=()=>{tone(1319,0,.09,'square',.1);tone(1760,.07,.16,'square',.1)};
+const sReward=()=>{[659,784,1047].forEach((f,i)=>tone(f,i*.1,.25,'triangle',.16))};
+const sWheel=()=>{for(let i=0;i<14;i++)tone(600+i*45,i*.09,.08,'square',.08)};
+async function patchMe(fn){await db.runTransaction(async tx=>{
+ const ref=col(),rm=(await tx.get(ref)).data();
+ const ps=rm.players.map(p=>({coins:0,rewards:0,blacks:0,golds:0,cleared:[],...p}));
+ const p=ps.find(x=>x.id===me.id);fn(p,rm);
+ let upd={players:ps};const alive=ps.filter(x=>!x.left);
+ if(!rm.winner&&p.pos>=rm.total){upd.winner=p.name;upd.status='finished'}
+ else if(!rm.winner&&alive.length===1&&ps.length>1){upd.winner=alive[0].name;upd.status='finished'}
+ tx.update(ref,upd)})}
+function collectRange(p,from,to,rm){ // nhat vat pham tren cac o da qua, o da qua lap phang
+ for(let i=from+1;i<=Math.min(to,rm.total-1);i++){
+  if(p.cleared.includes(i))continue;p.cleared.push(i);
+  const k=tileKind(i,rm.total,rm.nQ);
+  if(k==='coin')p.coins++;else if(k==='reward')p.rewards++}}
+async function afterLand(landed){const total=room.total,p=myP();
+ const cleared=(p&&p.cleared)||[];
+ const kind=tileKind(landed,total,room.nQ);
+ if(landed>=total||cleared.includes(landed)&&kind!=='obs')return;
+ if(kind==='black'){sBlack();fxUntil=Date.now()+1200;
+  $('status').textContent='🌀 Lỗ hổng ĐEN hút em lùi lại 3 ô!';
+  await new Promise(r=>setTimeout(r,900));
+  await patchMe(pl=>{pl.blacks++;pl.pos=Math.max(0,pl.pos-3);
+   if(!pl.cleared.includes(landed))pl.cleared.push(landed)});return}
+ if(kind==='gold'){sGold();$('wheelBox').classList.remove('hidden');
+  $('wheelNum').textContent='?';$('spinBtn').disabled=false;
+  $('wheelBox').scrollIntoView({behavior:'smooth'});return}
+ if(kind==='obs'||kind==='question')askQuestion();
+ else if(kind==='reward')sReward();else sCoin()}
+async function spinWheel(){$('spinBtn').disabled=true;sWheel();
+ const w=$('wheel');w.style.transition='transform 1.4s cubic-bezier(.2,.8,.3,1)';
+ w.style.transform='rotate('+(720+Math.random()*360)+'deg)';
+ const n=1+Math.floor(Math.random()*3);
+ for(let i=0;i<12;i++){$('wheelNum').textContent=1+Math.floor(Math.random()*3);
+  await new Promise(r=>setTimeout(r,110))}
+ $('wheelNum').textContent='+'+n+' bước';sGold();
+ await new Promise(r=>setTimeout(r,600));
+ $('wheelBox').classList.add('hidden');w.style.transform='';
+ let msg='';
+ await patchMe((pl,rm)=>{pl.golds++;const from=pl.pos;
+  const to=Math.min(rm.total,from+n);
+  collectRange(pl,from,to,rm); // o dich co chuong ngai thi bi vo hieu hoa, lap phang
+  if(tileKind(to,rm.total,rm.nQ)==='obs')msg='🛡️ Né chướng ngại: ô đích bị vô hiệu hoá, lắp phẳng!';
+  pl.pos=to});
+ if(msg)$('status').textContent=msg}
+
+async function roll(){if(busy)return;busy=true;sDice();render();
+ const dice=1+Math.floor(Math.random()*6);
+ $('status').textContent='🎲 Ra '+dice+' bước!';
+ for(let i=0;i<dice;i++){await new Promise(r=>setTimeout(r,180));sStep()}
+ let landed=0,total=room.total;
+ await db.runTransaction(async tx=>{const ref=col(),rm=(await tx.get(ref)).data();
+  const ps=rm.players.map(p=>({...p}));const p=ps.find(x=>x.id===me.id);
+  p.coins=p.coins||0;p.rewards=p.rewards||0;p.cleared=p.cleared||[];
+  const from=p.pos;p.pos=Math.min(total,p.pos+dice);p.lastSeen=Date.now();landed=p.pos;
+  collectRange(p,from,Math.max(from,landed-1),rm);
+  let upd={players:ps};
+  if(p.pos>=total&&!rm.winner){upd.winner=p.name;upd.status='finished'}
+  tx.update(ref,upd)});
+ busy=false;
+ await afterLand(landed);render()}
+function askQuestion(){sMonster();setTimeout(sQuestion,350);curQ=qs[Math.floor(Math.random()*qs.length)];
+ $('qBox').classList.remove('hidden');$('fb').textContent='';
+ $('qText').textContent='❓ '+(curQ.question||'');
+ $('qAns').innerHTML=(curQ.options||[]).map((o,i)=>
+  '<button class="ans" onclick="pick('+i+')"><b>'+'ABCD'[i]+'.</b> '+o+'</button>').join('');
+ $('qBox').scrollIntoView({behavior:'smooth'})}
+async function pick(i){const ok=(curQ.correctIndexes&&curQ.correctIndexes.length?
+  curQ.correctIndexes.map(Number):[Number(curQ.correctIndex||0)]).includes(i);
+ if(ok)sRight();else{sWrong();setTimeout(sFall,300);setTimeout(sRevive,900)}
+ $('fb').textContent=ok?'🎉 Đúng! Vượt qua chướng ngại, đi tiếp nhé!':
+  '🕳️ Sai rồi, rơi xuống hố sâu, hồi sinh lùi 3 ô!';
+ await db.runTransaction(async tx=>{const ref=col(),rm=(await tx.get(ref)).data();
+  const ps=rm.players.map(p=>({...p}));const p=ps.find(x=>x.id===me.id);
+  if(ok){p.correct++;p.cleared=p.cleared||[];if(!p.cleared.includes(p.pos))p.cleared.push(p.pos)}else{p.wrong++;p.revive--;p.pos=Math.max(0,p.pos-3);
+   if(p.revive<0)p.left=true}
+  let upd={players:ps};
+  const alive=ps.filter(x=>!x.left);
+  if(!rm.winner&&alive.length===1&&ps.length>1){upd.winner=alive[0].name;upd.status='finished'}
+  tx.update(ref,upd)});
+ setTimeout(()=>$('qBox').classList.add('hidden'),1400)}
+async function leave(){if(!confirm('Thoát mê cung? Em sẽ bị loại ngay.'))return;
+ await db.runTransaction(async tx=>{const ref=col(),rm=(await tx.get(ref)).data();
+  const ps=rm.players.map(p=>p.id===me.id?{...p,left:true}:p);
+  const alive=ps.filter(x=>!x.left);let upd={players:ps};
+  if(alive.length===1&&ps.length>1){upd.winner=alive[0].name;upd.status='finished'}
+  tx.update(ref,upd)});
+ localStorage.removeItem('giantSession');location.href='../../index.html?home=1'}
+const p=new URLSearchParams(location.search);
+if(p.get('roomcode'))$('codeIn').value=p.get('roomcode');
+try{const s=JSON.parse(localStorage.getItem('giantSession')||'null');
+ if(s){$('codeIn').value=s.roomCode;$('nameIn').value=s.name}}catch(e){}
+</script></body></html>
