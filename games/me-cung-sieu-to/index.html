@@ -346,10 +346,10 @@ function collectRange(p,from,to){for(let i=from+1;i<=Math.min(to,(p.totalSteps||
  const k=tileKind(i,p.totalSteps||room.total,levelInfo(myLevel()).size);
  if(k==='coin')p.coins++;else if(k==='reward')p.rewards++}}
 // ===== 3D: tuong da cao, loi rong hon than nguoi, chi ve quanh nguoi choi =====
-let scene,camera,renderer,pawn3d={},obs3d=[],cup3d=null,sparkles=null,camH=14.5,overview=false;
+let scene,camera,renderer,pawn3d={},obs3d=[],cup3d=null,sparkles=null,camH=11,overview=false;
 let camX=0,camZ=0,builtKey='',panX=0,panZ=0;
 function zoomCam(d){camH=Math.max(6,Math.min(130,camH+d*8))}
-function toggleOverview(){overview=!overview;camH=overview?95:14.5}
+function toggleOverview(){overview=!overview;camH=overview?95:11}
 function toggleInfo(){const h=$('hud'),b=$('board');
  const hide=b.style.display!=='none';b.style.display=hide?'none':'';
  $('info').style.display=hide?'none':''}
@@ -543,7 +543,7 @@ function build3d(){init3d();if(!room||!maze)return;
    const shadow=new THREE.Mesh(new THREE.CircleGeometry(.62,20),
     new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25}));
    shadow.rotation.x=-Math.PI/2;shadow.position.y=.04;grp.add(shadow);
-   grp.position.set(pp.x,0,pp.z);
+   grp.scale.setScalar(1.35);grp.position.set(pp.x,0,pp.z);
    grp.userData.posIndex=pl.pos;grp.userData.queue=[];
    scene.add(grp);pawn3d[pl.id]=grp}
   // Xep hang tung o tren duong: nhan vat buoc tung buoc mot
@@ -605,6 +605,7 @@ function render(){if(!room)return;const p=myP();if(!p)return;
  const total=p.totalSteps||room.total,wait=room.openAt-Date.now();
  const fin=(room.finishers||[]).length;
  const theme=THEMES[((myLevel()-1)+Math.floor(p.pos/60))%THEMES.length];
+ const ahead=players.filter(pl=>(pl.level||1)>myLevel()).length;
  $('status').textContent=(room.winner?'👑 '+room.winner+' đã phá đảo toàn bộ! ':'')+(ahead?'🚀 '+ahead+' bạn đã qua level trước, mình bước tiếp nhé! ':'')+
   (wait>0?'⏰ Đúng '+new Date(room.openAt).toLocaleString('vi-VN')+' mở cửa, còn '+
    Math.floor(wait/3600000)+' giờ '+Math.floor(wait%3600000/60000)+' phút '+
@@ -614,7 +615,6 @@ function render(){if(!room)return;const p=myP();if(!p)return;
   ' · ⭐'+(p.coins||0)+' 🎁'+(p.rewards||0)+' 🌀'+(p.blacks||0)+' 🌟'+(p.golds||0)+
   ' · ❓Sai hộp '+(p.boxWrong||0)+'/5 · ✅'+(p.correct||0)+' ❌'+(p.wrong||0);
  const frozen=Date.now()<freezeUntil;
- const ahead=players.filter(pl=>(pl.level||1)>myLevel()).length;
  $('rollBtn').disabled=!!(wait>0||busy||watching||p.left||p.pos>=total||frozen);
  $('rollBtn').textContent=frozen?'🧊 Đóng băng '+Math.ceil((freezeUntil-Date.now())/1000)+'s':
   watching?'👀 Đang ngồi xem':'🎲 Tung xúc xắc';
@@ -759,7 +759,7 @@ document.addEventListener('touchmove',e=>{
 document.addEventListener('touchend',()=>pinchD=0);
 // Keo chuot / vuot ngon tay qua lai de nhin quanh me cung
 let drag=null,velX=0,velZ=0;
-function recenter(){panX=0;panZ=0;velX=0;velZ=0;overview=false;camH=14.5}
+function recenter(){panX=0;panZ=0;velX=0;velZ=0;overview=false;camH=11}
 const board3dEl=$('board3d');
 board3dEl.addEventListener('pointerdown',e=>{
  drag={x:e.clientX,y:e.clientY,t:Date.now()};velX=0;velZ=0;
