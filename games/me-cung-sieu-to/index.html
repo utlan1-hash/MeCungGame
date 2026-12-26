@@ -110,10 +110,26 @@ const OBS=['👾','🐲','🦖','🕳️','🚧','🦂','🐙','🌵','🪨','�
 const AV=['👦','👧','🧑‍🎓','👩‍🎓','🦸‍♂️','🦸‍♀️','🧙‍♂️','🧙‍♀️','🥷','👸','🤴','🧑‍🚀','👮','🧑‍🎨','⚽','🦊','🐰','🦄'];
 const AV_COLORS=[0xef4444,0x2563eb,0x16a34a,0xf59e0b,0x9333ea,0xec4899,0x0891b2,0x65a30d];
 let myAvatar=localStorage.getItem('giantAvatar')||'👦';
-function drawCharPick(){$('charPick').innerHTML=AV.map(a=>
- '<button onclick="pickChar(\''+a+'\')" style="font-size:30px;padding:6px 9px;margin:2px;'+
- 'border-radius:14px;background:'+(a===myAvatar?'#f59e0b':'rgba(255,255,255,.25)')+
- ';border:3px solid '+(a===myAvatar?'#fff':'transparent')+'">'+a+'</button>').join('')}
+function drawCharPick(){const box=$('charPick');box.innerHTML='';
+ const shirts=['#ef4444','#2563eb','#16a34a','#f59e0b','#9333ea','#ec4899','#0891b2','#65a30d'];
+ AV.forEach((a,i)=>{const b=document.createElement('button');
+  b.style.cssText='width:64px;height:92px;padding:2px;border-radius:12px;background:rgba(255,255,255,.92);'+
+   (a===myAvatar?'outline:4px solid #facc15;':'outline:2px solid transparent;');
+  b.innerHTML='<svg viewBox="0 0 60 80" width="52" height="70">'+
+   '<circle cx="30" cy="14" r="10" fill="#ffd9b3"/>'+
+   '<path d="M20 13a10 10 0 0 1 20 0z" fill="#1f2937"/>'+
+   '<circle cx="26" cy="15" r="1.6" fill="#111"/><circle cx="34" cy="15" r="1.6" fill="#111"/>'+
+   '<path d="M25 20q5 4 10 0" stroke="#be123c" fill="none" stroke-width="2"/>'+
+   '<rect x="20" y="25" width="20" height="24" rx="6" fill="'+shirts[i%8]+'"/>'+
+   '<path d="M20 29 L10 44" stroke="'+shirts[i%8]+'" stroke-width="7" stroke-linecap="round"/>'+
+   '<path d="M40 29 L50 44" stroke="'+shirts[i%8]+'" stroke-width="7" stroke-linecap="round"/>'+
+   '<circle cx="10" cy="45" r="4" fill="#ffd9b3"/><circle cx="50" cy="45" r="4" fill="#ffd9b3"/>'+
+   '<path d="M25 49 L22 68" stroke="#1e3a8a" stroke-width="8" stroke-linecap="round"/>'+
+   '<path d="M35 49 L39 68" stroke="#1e3a8a" stroke-width="8" stroke-linecap="round"/>'+
+   '<ellipse cx="21" cy="71" rx="6" ry="3.5" fill="#dc2626"/>'+
+   '<ellipse cx="40" cy="71" rx="6" ry="3.5" fill="#dc2626"/></svg>'+
+   '<div style="font-size:15px;margin-top:-8px">'+a+'</div>';
+  b.onclick=()=>pickChar(a);box.appendChild(b)})}
 function pickChar(a){myAvatar=a;localStorage.setItem('giantAvatar',a);drawCharPick();sClick()}
 const THEMES=[{name:'Mê cung đá',wall:0xb8a888,floor:0xe8dcc0,sky:0x87ceeb},
  {name:'Mê cung băng',wall:0x9fd8ef,floor:0xeaf7ff,sky:0xbfe9ff},
@@ -295,7 +311,7 @@ function genLevelMaze(level){const info=levelInfo(level);
 const roomRef=()=>db.collection('giantMazeRooms').doc(roomCode);
 const myRef=()=>roomRef().collection('players').doc(me.id);
 function myP(){return players.find(p=>p.id===me.id)}
-async function enter(){const code=$('codeIn').value.trim(),name=$('nameIn').value.trim();
+async function enter(){const code=$('codeIn').value.replace(/\D/g,''),name=$('nameIn').value.trim();
  if(!/^\d{6}$/.test(code)||name.length<2){$('msg').textContent='Nhập mã 6 số và tên của em nhé.';return}
  $('msg').textContent='Đang mở cổng mê cung...';
  try{const d=await db.collection('mazeRoomCodes').doc(code).get();
@@ -787,7 +803,8 @@ const urlP=new URLSearchParams(location.search);
 if(urlP.get('roomcode'))$('codeIn').value=urlP.get('roomcode');
 drawCharPick();
 try{const s=JSON.parse(localStorage.getItem('giantSession')||'null');
- if(s){$('codeIn').value=s.roomCode;$('nameIn').value=s.name}}catch(e){}
+ if(s){if(!urlP.get('roomcode'))$('codeIn').value=s.roomCode;
+  $('nameIn').value=s.name}}catch(e){}
 </script>
 <script src="../../js/music.js?v=20261226"></script>
 </body></html>
