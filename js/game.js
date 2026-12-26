@@ -1,3 +1,28 @@
+
+// Chuan hoa dap an dung moi dinh dang luu tru: so 0-3, so 1-4, chu A-D, text dap an
+function normalizeQ(q){q={...q};
+ q.question=q.question||q.text||q.q||q.content||q.cauHoi||'';
+ if(!q.options)q.options=q.answers||q.choices||[q.a,q.b,q.c,q.d].filter(x=>x!=null);
+ q.options=(q.options||[]).map(o=>String(o).replace(/^[A-Da-d][.)]\s*/,''));
+ let raw=q.correctIndexes;
+ if(!raw||!raw.length)raw=q.correctIndex!=null?[q.correctIndex]:
+  q.answer!=null?[q.answer]:q.dapAn!=null?[q.dapAn]:
+  q.correct!=null?[q.correct]:q.correctAnswer!=null?[q.correctAnswer]:[0];
+ if(typeof raw==='string')raw=raw.split(/[,\s]+/).filter(Boolean);
+ let idx=raw.map(v=>{
+  if(typeof v==='string'&&/^[A-Da-d]$/.test(v.trim()))
+   return v.trim().toUpperCase().charCodeAt(0)-65;
+  const n=Number(v);
+  if(!isNaN(n))return n;
+  const byText=q.options.findIndex(o=>o.trim().toLowerCase()===String(v).trim().toLowerCase());
+  return byText>=0?byText:0});
+ // Luu kieu 1-4 (co so 4 hoac khong co so 0 ma dap an lech) -> tru 1
+ if(idx.some(i=>i>=q.options.length))idx=idx.map(i=>i-1);
+ q.correctIndexes=[...new Set(idx.filter(i=>i>=0&&i<q.options.length))];
+ if(!q.correctIndexes.length)q.correctIndexes=[0];
+ q.correctIndex=q.correctIndexes[0];
+ return q}
+
 const $=id=>document.getElementById(id); // db, auth da khai bao o firebase-config.js
 const BAD=['đụ','địt','cặc','lồn','buồi','đéo','vãi','chó','ngu','khốn','mẹ mày','fuck','shit','bitch'];
 const AVATARS=['🦊','🐰','🐼','🦁'];
@@ -385,7 +410,7 @@ async function nextLevel(){if(!room||room.phase!=='levelDone')return;
   const first=players.findIndex(p=>!p.left);
   tx.update(ref,{players,level:(r.level||1)+1,turn:first<0?0:first,phase:'roll',dice:0,pendingQ:0})})}catch(e){}}
 function getQuestion(){const qs=game.set.questions;let q=qs[Math.max(0,Math.min(room.qIndex-1,qs.length-1))]||qs[0];
- q=JSON.parse(JSON.stringify(q));
+ q=normalizeQ(JSON.parse(JSON.stringify(q)));
  q.type=q.type||'single';
  if(!q.options)q.options=[q.a,q.b,q.c,q.d].filter(x=>x!=null);
  if(!(q.correctIndexes&&q.correctIndexes.length)&&q.correctIndex!=null)

@@ -19,6 +19,31 @@ button{width:100%;padding:13px;font-size:18px;font-weight:800;border:0;border-ra
 <div id="quiz" style="display:none"><h2 id="qText"></h2><div id="qAns"></div><p id="fb"></p></div>
 </div>
 <script>
+
+// Chuan hoa dap an dung moi dinh dang luu tru: so 0-3, so 1-4, chu A-D, text dap an
+function normalizeQ(q){q={...q};
+ q.question=q.question||q.text||q.q||q.content||q.cauHoi||'';
+ if(!q.options)q.options=q.answers||q.choices||[q.a,q.b,q.c,q.d].filter(x=>x!=null);
+ q.options=(q.options||[]).map(o=>String(o).replace(/^[A-Da-d][.)]\s*/,''));
+ let raw=q.correctIndexes;
+ if(!raw||!raw.length)raw=q.correctIndex!=null?[q.correctIndex]:
+  q.answer!=null?[q.answer]:q.dapAn!=null?[q.dapAn]:
+  q.correct!=null?[q.correct]:q.correctAnswer!=null?[q.correctAnswer]:[0];
+ if(typeof raw==='string')raw=raw.split(/[,\s]+/).filter(Boolean);
+ let idx=raw.map(v=>{
+  if(typeof v==='string'&&/^[A-Da-d]$/.test(v.trim()))
+   return v.trim().toUpperCase().charCodeAt(0)-65;
+  const n=Number(v);
+  if(!isNaN(n))return n;
+  const byText=q.options.findIndex(o=>o.trim().toLowerCase()===String(v).trim().toLowerCase());
+  return byText>=0?byText:0});
+ // Luu kieu 1-4 (co so 4 hoac khong co so 0 ma dap an lech) -> tru 1
+ if(idx.some(i=>i>=q.options.length))idx=idx.map(i=>i-1);
+ q.correctIndexes=[...new Set(idx.filter(i=>i>=0&&i<q.options.length))];
+ if(!q.correctIndexes.length)q.correctIndexes=[0];
+ q.correctIndex=q.correctIndexes[0];
+ return q}
+
 let qs=[],qi=0,score=0;
 async function enter(){const code=document.getElementById('codeIn').value.trim();
  const msg=document.getElementById('msg');
@@ -30,7 +55,7 @@ async function enter(){const code=document.getElementById('codeIn').value.trim()
   const t=await db.collection('mazeTeachers').doc(r.gvuid).get();
   const sets=t.data().sets||[];
   const idx=r.sets==='all'?sets.map((_,i)=>i):(r.sets||[]);
-  qs=idx.flatMap(i=>(sets[i]||{}).questions||[]);
+  qs=idx.flatMap(i=>(sets[i]||{}).questions||[]).map(normalizeQ);
   if(!qs.length){msg.textContent='Bộ câu hỏi chưa có câu nào.';return}
   document.getElementById('enter').style.display='none';
   document.getElementById('quiz').style.display='block';showQ();
