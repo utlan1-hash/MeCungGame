@@ -77,6 +77,7 @@ border:2px solid rgba(255,255,255,.6);margin:6px 0}
 <p style="text-align:center"><a href="../../index.html?home=1" style="color:#fde68a">🏠 Danh Sách Game</a></p>
 <h2>🚪 Cổng vào mê cung</h2>
 <input id="codeIn" inputmode="numeric" maxlength="6" placeholder="Mã phòng giáo viên gửi">
+<div id="studentList"></div>
 <input id="nameIn" placeholder="Tên của em">
 <label>⏰ Giờ mở cửa (người đầu tiên hẹn giờ, để trống = mở ngay)</label>
 <input id="openIn" type="datetime-local">
@@ -141,7 +142,8 @@ function drawCharPick(){const box=$('charPick');box.innerHTML='';
    '<ellipse cx="40" cy="71" rx="6" ry="3.5" fill="#dc2626"/></svg>'+
    '<div style="font-size:15px;margin-top:-8px">'+a+'</div>';
   b.onclick=()=>{myAvatar=a;drawCharPick()};box.appendChild(b)})}
-function pickChar(a){myAvatar=a;localStorage.setItem('giantAvatar',a);drawCharPick();sClick()}
+function pickChar(a){myAvatar=a;localStorage.setItem('giantAvatar',a);$('codeIn').addEventListener('input',loadStudentList);
+drawCharPick();sClick()}
 const THEMES=[{name:'Mê cung đá',wall:0xb8a888,floor:0xe8dcc0,sky:0x87ceeb},
  {name:'Mê cung băng',wall:0x9fd8ef,floor:0xeaf7ff,sky:0xbfe9ff},
  {name:'Mê cung rừng',wall:0x2e7d32,floor:0xd9e8c8,sky:0xa8e6a1},
@@ -322,6 +324,39 @@ function genLevelMaze(level){const info=levelInfo(level);
 const roomRef=()=>db.collection('giantMazeRooms').doc(roomCode);
 const myRef=()=>roomRef().collection('players').doc(me.id);
 function myP(){return players.find(p=>p.id===me.id)}
+
+let studentListCode='';
+async function loadStudentList(){
+ const code=$('codeIn').value.replace(/\D/g,''),box=$('studentList');
+ if(!/^\d{6}$/.test(code)){box.innerHTML='';studentListCode='';return}
+ if(code===studentListCode)return;studentListCode=code;
+ box.innerHTML='<p style="margin:6px 0">⏳ Đang tải danh sách học sinh...</p>';
+ try{
+  const d=await db.collection('mazeRoomCodes').doc(code).get();
+  if(!d.exists){box.innerHTML='<p style="margin:6px 0">❌ Mã phòng không đúng.</p>';return}
+  const r=d.data(),classNames=r.classes||[];
+  if(!classNames.length){box.innerHTML='<p style="margin:6px 0">🎮 Phòng chơi tự do, em tự nhập tên nhé.</p>';return}
+  const t=await db.collection('mazeTeachers').doc(r.gvuid).get();
+  const classes=(t.exists?(t.data().classes||[]):[])
+   .filter(c=>classNames.includes(c.name));
+  if(!classes.length||!classes.some(c=>(c.students||[]).length)){
+   box.innerHTML='<p style="margin:6px 0">🏫 Lớp '+classNames.join(', ')+
+    ' chưa có danh sách học sinh, em tự nhập tên nhé.</p>';return}
+  box.innerHTML='<p style="margin:8px 0 2px"><b>🏫 Chọn tên của em trong danh sách:</b></p>'+
+   classes.map(c=>'<p style="margin:8px 0 4px"><b>Lớp '+c.name+'</b> · '+
+    (c.students||[]).length+' học sinh</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+
+    (c.students||[]).map(s=>{
+     const nm=typeof s==='string'?s:(s.name||'');
+     return '<button type="button" class="stuBtn" data-name="'+
+      nm.replace(/"/g,'&quot;')+'" style="padding:8px 12px;border-radius:12px;'+
+      'background:rgba(255,255,255,.92);color:#1e3a8a;font-weight:700">'+nm+'</button>'}).join('')+
+    '</div>').join('');
+  box.querySelectorAll('.stuBtn').forEach(b=>b.onclick=()=>{
+   $('nameIn').value=b.dataset.name;
+   box.querySelectorAll('.stuBtn').forEach(x=>x.style.outline='');
+   b.style.outline='4px solid #facc15';sClick()});
+ }catch(e){box.innerHTML='<p style="margin:6px 0">Chưa tải được danh sách ('+
+  (e.code||e.message)+'), em tự nhập tên nhé.</p>'}}
 async function enter(){const code=$('codeIn').value.replace(/\D/g,''),name=$('nameIn').value.trim();
  if(!/^\d{6}$/.test(code)||name.length<2){$('msg').textContent='Nhập mã 6 số và tên của em nhé.';return}
  $('msg').textContent='Đang mở cổng mê cung...';
@@ -594,7 +629,7 @@ function build3d(){init3d();if(!room||!maze)return;
   const grp=pawn3d[pl.id];
   if(grp.userData.posIndex!==pl.pos){
    const from=grp.userData.posIndex,to=pl.pos,step=to>from?1:-1;
-   grp.userData.queue=[];
+   if(!grp.userData.queue)grp.userData.queue=[];
    for(let i=from+step;step>0?i<=to:i>=to;i+=step){
     grp.userData.queue.push(playerXY(pl,i))}
    grp.userData.posIndex=to}
@@ -619,7 +654,7 @@ function animate3d(){requestAnimationFrame(animate3d);if(!renderer)return;
   const q=p.userData.queue||[];
   let moving=false;
   if(q.length){const w=q[0],dx=w.x-p.position.x,dz=w.z-p.position.z;
-   const dist=Math.hypot(dx,dz),speed=.085;
+   const dist=Math.hypot(dx,dz),speed=.15;
    if(dist<speed){p.position.x=w.x;p.position.z=w.z;q.shift()}
    else{p.position.x+=dx/dist*speed;p.position.z+=dz/dist*speed;
     p.rotation.y=Math.atan2(dx,dz)}
@@ -638,7 +673,7 @@ function animate3d(){requestAnimationFrame(animate3d);if(!renderer)return;
    pt.armL.rotation.x=Math.sin(t*2.2)*.10;pt.armR.rotation.x=-Math.sin(t*2.2)*.10;
    pt.headG.rotation.y=Math.sin(t*.9)*.28;pt.headG.rotation.z=0;
    pt.headG.position.y=1.98+Math.sin(t*2.2)*.025;
-   pt.face.position.y=2.95+Math.sin(t*2.6)*.09}});
+}});
  const meP=me&&pawn3d[me.id];
  const fx=(overview?0:(meP?meP.position.x:0))+panX,fz=(overview?0:(meP?meP.position.z:0))+panZ;
  if(!camInit&&meP){camX=fx;camZ=fz;camInit=true}else{camX+=(fx-camX)*.08;camZ+=(fz-camZ)*.08}
@@ -688,7 +723,7 @@ async function walkSteps(from,to,total,opts){
     else if(k==='question')ask='box'}});
   sStep();render();
   if(ate){await new Promise(r=>setTimeout(r,120));sSwallow(ate!=='coin')}
-  await new Promise(r=>setTimeout(r,300));
+  await new Promise(r=>setTimeout(r,380));
   if(ask&&step<to||ask&&opts.askFinal){
    const ok=await askQuestion(ask);
    if(!ok)return step;
@@ -856,7 +891,10 @@ if(urlP.get('roomcode'))$('codeIn').value=urlP.get('roomcode');
 drawCharPick();
 try{const s=JSON.parse(localStorage.getItem('giantSession')||'null');
  if(s){if(!urlP.get('roomcode'))$('codeIn').value=s.roomCode;
-  $('nameIn').value=s.name}}catch(e){}
+  $('nameIn').value=s.name;
+  if($('codeIn').value.replace(/\D/g,'')===String(s.roomCode)){
+   $('msg').textContent='🔄 Đang vào lại mê cung...';enter()}}}catch(e){}
+loadStudentList();
 </script>
 <script src="../../js/music.js?v=20261226"></script>
 </body></html>
