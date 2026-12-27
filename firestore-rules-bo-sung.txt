@@ -1,6 +1,0 @@
-Thêm vào Firestore Rules (giữ các dòng cũ):
-match /mazeRoomCodes/{code} {
-  allow read: if true;
-  allow create, update: if request.auth != null;
-  allow delete: if request.auth != null;
-}
