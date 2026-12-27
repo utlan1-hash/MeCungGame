@@ -160,7 +160,7 @@ function normalizeQ(q){q={...q};
  q.question=q.question||q.text||q.q||q.content||q.cauHoi||'';
  if(!q.options)q.options=q.answers||q.choices||[q.a,q.b,q.c,q.d].filter(x=>x!=null);
  q.options=(q.options||[]).map(o=>String(o).replace(/^[A-Da-d][.)]\s*/,''));
- if(q.type==='fill'){q.answerText=q.answerText||q.answer||q.dapAn||q.correctAnswer||'';q.correctIndexes=[];return q}
+ if(q.type==='fill'){q.answerText=q.answerText||'';if(!q.answerText&&typeof q.answer==='string'&&isNaN(Number(q.answer)))q.answerText=q.answer;if(!q.answerText&&typeof q.dapAn==='string'&&isNaN(Number(q.dapAn)))q.answerText=q.dapAn;q.correctIndexes=(q.correctIndexes||[]).map(Number).filter(i=>i>=0&&i<q.options.length);return q}
  let raw=q.correctIndexes;
  if(!raw||!raw.length)raw=q.correctIndex!=null?[q.correctIndex]:
   q.answer!=null?[q.answer]:q.dapAn!=null?[q.dapAn]:
@@ -197,7 +197,7 @@ async function joinGame(){const code=$('code').value.trim();
   if(r.classes&&r.classes.length)classes=classes.filter(c=>r.classes.includes(c.name));
   const free=!!r.free||!classes.length;
   game={username:r.gvuid,teacherName:t.displayName||t.name||'Giáo viên',
-   data:{classes,settings:{musicEnabled:false,musicTrack:'arcade',musicVolume:60,sfxEnabled:true}},set,code,free};
+   data:{classes,settings:{musicEnabled:false,musicTrack:'arcade',musicVolume:60,sfxEnabled:true,pointsCorrect:10,pointsWrong:5}},set,code,free};
   $('whoTitle').textContent='🌳 Phiêu lưu rừng xanh · '+set.name+' — '+game.teacherName;
   $('stClass').innerHTML=classes.map(c=>'<option>'+c.name+'</option>').join('')
    +(free?'<option value="">Chơi tự do</option>':'');
@@ -412,10 +412,10 @@ function sameAns(a,b){if(normA(a)===normA(b))return true;
  const x=numOf(a),y=numOf(b);return !isNaN(x)&&!isNaN(y)&&Math.abs(x-y)<1e-9}
 function answerFill(){const q=st.qs[st.i];const v=$('fillIn').value;
  if(!v.trim())return;
- judge(q.options.some(o=>sameAns(o,v)),[])}
+ const accepted=q.answerText?[q.answerText]:(q.correctIndexes&&q.correctIndexes.length?q.correctIndexes.map(i=>q.options[i]):q.options);judge(accepted.some(o=>sameAns(o,v)),[])}
 $('fillIn').addEventListener('keydown',e=>{if(e.key==='Enter')answerFill()});
 function judge(ok,picked){if(st.locked)return;st.locked=true;
- const q=st.qs[st.i],s=game.data.settings;
+ const q=st.qs[st.i],s={pointsCorrect:10,pointsWrong:5,...(game.data.settings||{})};
  const btns=[...document.querySelectorAll('.ans')];btns.forEach(b=>b.disabled=true);
  if(q.type==='order')btns.forEach((b,i)=>b.classList.add(ok?'right':'dim'));
  else btns.forEach((b,i)=>{if(q.correctIndexes.includes(i))b.classList.add('right');
