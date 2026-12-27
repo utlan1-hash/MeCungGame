@@ -14,7 +14,7 @@ background:#f59e0b;color:#fff;cursor:pointer;margin:5px}
 #playBox{position:fixed;inset:0;touch-action:none;overscroll-behavior:none}
 #board3d{position:absolute;inset:0;touch-action:none;cursor:grab}
 #hud{position:absolute;right:10px;top:10px;z-index:20;text-align:center;
-background:rgba(15,10,40,.30);border:1.5px solid rgba(255,255,255,.4);border-radius:18px;
+background:rgba(15,10,40,.16);border:1.5px solid rgba(255,255,255,.4);border-radius:18px;
 padding:10px;max-width:300px;text-shadow:0 2px 6px #000;backdrop-filter:blur(4px)}
 #status{font-weight:800;font-size:16px}#info{font-size:14px;font-weight:700;margin-top:4px}
 #diceArea{perspective:700px;touch-action:none;height:118px;display:flex;align-items:center;justify-content:center}
@@ -55,6 +55,18 @@ border:2px solid rgba(255,255,255,.6);margin:6px 0}
  #playBox{width:100vh;height:100vw;transform:rotate(90deg);transform-origin:top left;
   position:fixed;left:100vw;top:0}
  #enterBox{margin:10px}
+}
+
+.card{width:min(94vw,600px);margin:12px auto;box-sizing:border-box}
+#enterBox{max-height:96dvh;overflow-y:auto}
+#board{background:rgba(15,10,40,.16)!important;text-shadow:0 2px 6px #000}
+@media(max-width:700px){
+ #hud{max-width:46vw;padding:6px}
+ #status{font-size:12px}#info{font-size:11px}
+ #board{max-width:48vw;font-size:11px}
+ #rollBtn{font-size:15px;padding:9px 10px}
+ #zoomBox button{width:40px;height:40px}
+ .card{padding:12px}h1{font-size:22px}
 }
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -113,7 +125,7 @@ let myAvatar=localStorage.getItem('giantAvatar')||'👦';
 function drawCharPick(){const box=$('charPick');box.innerHTML='';
  const shirts=['#ef4444','#2563eb','#16a34a','#f59e0b','#9333ea','#ec4899','#0891b2','#65a30d'];
  AV.forEach((a,i)=>{const b=document.createElement('button');
-  b.style.cssText='width:64px;height:92px;padding:2px;border-radius:12px;background:rgba(255,255,255,.92);'+
+  b.style.cssText='width:64px;height:86px;padding:2px;border-radius:12px;background:rgba(255,255,255,.92);'+
    (a===myAvatar?'outline:4px solid #facc15;':'outline:2px solid transparent;');
   b.innerHTML='<svg viewBox="0 0 60 80" width="52" height="70">'+
    '<circle cx="30" cy="14" r="10" fill="#ffd9b3"/>'+
@@ -129,7 +141,7 @@ function drawCharPick(){const box=$('charPick');box.innerHTML='';
    '<ellipse cx="21" cy="71" rx="6" ry="3.5" fill="#dc2626"/>'+
    '<ellipse cx="40" cy="71" rx="6" ry="3.5" fill="#dc2626"/></svg>'+
    '<div style="font-size:15px;margin-top:-8px">'+a+'</div>';
-  b.onclick=()=>pickChar(a);box.appendChild(b)})}
+  b.onclick=()=>{myAvatar=a;drawCharPick()};box.appendChild(b)})}
 function pickChar(a){myAvatar=a;localStorage.setItem('giantAvatar',a);drawCharPick();sClick()}
 const THEMES=[{name:'Mê cung đá',wall:0xb8a888,floor:0xe8dcc0,sky:0x87ceeb},
  {name:'Mê cung băng',wall:0x9fd8ef,floor:0xeaf7ff,sky:0xbfe9ff},
@@ -363,7 +375,7 @@ function collectRange(p,from,to){for(let i=from+1;i<=Math.min(to,(p.totalSteps||
  if(k==='coin')p.coins++;else if(k==='reward')p.rewards++}}
 // ===== 3D: tuong da cao, loi rong hon than nguoi, chi ve quanh nguoi choi =====
 let scene,camera,renderer,pawn3d={},obs3d=[],cup3d=null,sparkles=null,camH=11,overview=false;
-let camX=0,camZ=0,builtKey='',panX=0,panZ=0;
+let camX=0,camZ=0,builtKey='',panX=0,panZ=0,lastBuildPanX=0,lastBuildPanZ=0,camInit=false;
 function zoomCam(d){camH=Math.max(6,Math.min(130,camH+d*8))}
 function toggleOverview(){overview=!overview;camH=overview?95:11}
 function toggleInfo(){const h=$('hud'),b=$('board');
@@ -394,7 +406,7 @@ function init3d(){if(renderer)return;const box=$('board3d');
 function build3d(){init3d();if(!room||!maze)return;
  const p=myP();if(!p)return;
  const seg=(myLevel()-1)+Math.floor(p.pos/60),theme=THEMES[seg%THEMES.length];
- const key=p.pos+'_'+players.length+'_'+seg;
+ const key=p.pos+'_'+players.length+'_'+seg+'_'+Math.round(panX/17)+'_'+Math.round(panZ/17);
  if(key===builtKey)return;builtKey=key;
  for(let i=scene.children.length-1;i>=0;i--){const o=scene.children[i];
   if(o.userData.keep||o.type==='HemisphereLight'||o.type==='DirectionalLight')continue;
@@ -408,9 +420,12 @@ function build3d(){init3d();if(!room||!maze)return;
  const floorMat=new THREE.MeshLambertMaterial({color:theme.floor});
  const clearedMat=new THREE.MeshLambertMaterial({color:0xcfc9bd});
  const wallH=2.6,RAD=13; // chi ve o quanh nguoi choi: me cung lon co nao cung nhe
- for(let r=Math.max(0,here.r-RAD);r<=Math.min(maze.rows-1,here.r+RAD);r++)
- for(let c=Math.max(0,here.c-RAD);c<=Math.min(maze.cols-1,here.c+RAD);c++){
-  const cell=maze.cell[r][c],pt=pathXYcell(c,r,myIdx,lanes);
+ const ctr={c:here.c+Math.round(panX/3.4),r:here.r+Math.round(panZ/3.4)};
+ for(let r=ctr.r-RAD;r<=ctr.r+RAD;r++)
+ for(let c=ctr.c-RAD;c<=ctr.c+RAD;c++){
+  const inGrid=maze.cell[r]&&maze.cell[r][c];
+  const cell=inGrid||{w:[hashWall(c,r,0),hashWall(c,r,1),hashWall(c,r,2),hashWall(c,r,3)]};
+  const pt=cellXY(c,r);
   const fl=new THREE.Mesh(new THREE.BoxGeometry(3.4,.16,3.4),floorMat);
   fl.position.set(pt.x,-.08,pt.z);scene.add(fl);
   const dirs=[[0,-1.7,3.4,.45],[1.7,0,.45,3.4],[0,1.7,3.4,.45],[-1.7,0,.45,3.4]];
@@ -419,7 +434,7 @@ function build3d(){init3d();if(!room||!maze)return;
    wall.position.set(pt.x+ox,wallH/2,pt.z+oz);scene.add(wall)})}
  const ground=new THREE.Mesh(new THREE.CircleGeometry(240,40),
   new THREE.MeshLambertMaterial({color:theme.floor}));
- ground.rotation.x=-Math.PI/2;ground.position.y=-.22;scene.add(ground);
+ ground.rotation.x=-Math.PI/2;ground.position.set(mePt0.x+panX,-.22,mePt0.z+panZ);scene.add(ground);
  // cay, da, hoa trang tri quanh me cung cho day man hinh
  const deco=['🌲','🌳','🌸','🪨','🌻','🍄','🌴','✨'];
  for(let i=0;i<70;i++){const a2=i*2.39996,rr=26+(i%9)*7;
@@ -613,7 +628,7 @@ function animate3d(){requestAnimationFrame(animate3d);if(!renderer)return;
    pt.face.position.y=2.95+Math.sin(t*2.6)*.09}});
  const meP=me&&pawn3d[me.id];
  const fx=(overview?0:(meP?meP.position.x:0))+panX,fz=(overview?0:(meP?meP.position.z:0))+panZ;
- camX+=(fx-camX)*.06;camZ+=(fz-camZ)*.06;
+ if(!camInit&&meP){camX=fx;camZ=fz;camInit=true}else{camX+=(fx-camX)*.08;camZ+=(fz-camZ)*.08}
  camera.position.set(camX,camH,camZ+camH*.62);camera.lookAt(camX,0,camZ);
  renderer.render(scene,camera)}
 // ===== HIEN THI + LUAT CHOI =====
@@ -788,7 +803,7 @@ board3dEl.addEventListener('pointermove',e=>{
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(portrait){const t=dx;dx=dy;dy=-t}
  const k=camH*.0016; // zoom xa keo nhanh, zoom gan keo cham
- panX-=dx*k;panZ-=dy*k;
+ panX-=dx*k;panZ-=dy*k;if(Math.abs(panX-lastBuildPanX)>17||Math.abs(panZ-lastBuildPanZ)>17){lastBuildPanX=panX;lastBuildPanZ=panZ;builtKey='';build3d()}
  velX=-dx*k;velZ=-dy*k;
  drag={x:e.clientX,y:e.clientY,t:Date.now()}});
 function endDrag(){drag=null;board3dEl.style.cursor='grab'}
@@ -803,8 +818,7 @@ const urlP=new URLSearchParams(location.search);
 if(urlP.get('roomcode'))$('codeIn').value=urlP.get('roomcode');
 drawCharPick();
 try{const s=JSON.parse(localStorage.getItem('giantSession')||'null');
- if(s){if(!urlP.get('roomcode'))$('codeIn').value=s.roomCode;
-  $('nameIn').value=s.name}}catch(e){}
+ if(s){if(!urlP.get('roomcode'))$('codeIn').value=s.roomCode;$('nameIn').value=s.name}}catch(e){}
 </script>
 <script src="../../js/music.js?v=20261226"></script>
 </body></html>
