@@ -324,6 +324,9 @@ function genLevelMaze(level){const info=levelInfo(level);
 const roomRef=()=>db.collection('giantMazeRooms').doc(roomCode);
 const myRef=()=>roomRef().collection('players').doc(me.id);
 function myP(){return players.find(p=>p.id===me.id)}
+function activePlayers(){const now=Date.now();
+ return players.filter(pl=>!pl.left&&(pl.id===me.id||now-(pl.lastSeen||0)<90000))}
+// con dang choi: chua thoat va dau thoi gian chua qua 90 giay
 
 let studentListCode='';
 function gateMode(free){ // free: chi hop tu dat ten + chon nhan vat
@@ -405,7 +408,7 @@ async function enter(){const code=$('codeIn').value.replace(/\D/g,''),name=$('na
    if(!maze)genLevelMaze(myLevel());
    render()}});
   roomRef().collection('players').limit(300).onSnapshot(s=>{
-   players=s.docs.map(x=>x.data());render()});
+   players=s.docs.map(x=>x.data());render()});if(!window.__hb)window.__hb=setInterval(()=>{myRef().update({lastSeen:Date.now()}).catch(()=>{});render()},20000);
  }catch(e){$('msg').textContent='Không vào được ('+(e.code||e.message)+'). Kiểm tra Rules nhé.'}}
 function mazeTotal(){return room?room.total:qs.length*2+10}
 async function patchMe(fn){const p={coins:0,rewards:0,blacks:0,golds:0,boxWrong:0,cleared:[],...myP()};
@@ -424,18 +427,9 @@ let scene,camera,renderer,pawn3d={},obs3d=[],cup3d=null,sparkles=null,camH=11,ov
 let camX=0,camZ=0,builtKey='',panX=0,panZ=0,lastBuildPanX=0,lastBuildPanZ=0,camInit=false;
 function zoomCam(d){camH=Math.max(6,Math.min(130,camH+d*8))}
 function toggleOverview(){overview=!overview;camH=overview?95:11}
-let swallowAC=null;
 function sSwallow(big){try{
- swallowAC=swallowAC||new (window.AudioContext||window.webkitAudioContext)();
- if(swallowAC.state==='suspended')swallowAC.resume();
- const t=swallowAC.currentTime,o=swallowAC.createOscillator(),gn=swallowAC.createGain();
- o.type='sine';o.frequency.setValueAtTime(big?520:700,t);
- o.frequency.exponentialRampToValueAtTime(big?180:240,t+.16);
- o.frequency.exponentialRampToValueAtTime(big?900:1200,t+.24);
- gn.gain.setValueAtTime(.22,t);
- gn.gain.exponentialRampToValueAtTime(.001,t+.28);
- o.connect(gn).connect(swallowAC.destination);o.start(t);o.stop(t+.3);
-}catch(e){}}
+ tone(big?520:700,0,.14,'sine',.2,big?180:240);
+ tone(big?500:650,.13,.12,'sine',.16,big?900:1200)}catch(e){}}
 function toggleBoard(){const b=$('board');
  b.style.display=b.style.display==='none'?'':'none';
  $('togBoard').textContent=b.style.display==='none'?'🙈':'👁️'}
@@ -468,7 +462,7 @@ function init3d(){if(renderer)return;const box=$('board3d');
 function build3d(){init3d();if(!room||!maze)return;
  const p=myP();if(!p)return;
  const seg=(myLevel()-1)+Math.floor(p.pos/60),theme=THEMES[seg%THEMES.length];
- const key=p.pos+'_'+players.length+'_'+seg+'_'+Math.round(panX/17)+'_'+Math.round(panZ/17);
+ const key=Math.floor(p.pos/8)+'_'+players.length+'_'+seg+'_'+Math.round(panX/17)+'_'+Math.round(panZ/17); // chi dung lai khi di xa, khong dung tung o
  if(key===builtKey)return;builtKey=key;
  for(let i=scene.children.length-1;i>=0;i--){const o=scene.children[i];
   if(o.userData.keep||o.type==='HemisphereLight'||o.type==='DirectionalLight')continue;
@@ -527,7 +521,7 @@ function build3d(){init3d();if(!room||!maze)return;
   const icon=kind==='obs'?OBS[i%OBS.length]:KIND_ICON[kind];
   const sz=kind==='black'||kind==='gold'?2.2:kind==='coin'?1:1.55;
   const s=sprite(icon,sz);s.position.set(pt.x,kind==='coin'?.8:1.25,pt.z);
-  s.userData={baseY:s.position.y,ph:i,sz,portal:kind==='black'||kind==='gold'};
+  s.userData={baseY:s.position.y,ph:i,sz,step:i,portal:kind==='black'||kind==='gold'};
   scene.add(s);obs3d.push(s);
   if(s.userData.portal){const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.14,10,32),
    new THREE.MeshBasicMaterial({color:kind==='black'?0x000000:0xfbbf24}));
@@ -583,10 +577,10 @@ function build3d(){init3d();if(!room||!maze)return;
   {color:0xfff7ae,size:.22,transparent:true,opacity:.9}));
  scene.add(sparkles);
  // nhan vat moi nguoi, di trong loi
- const hereIds=new Set(players.filter(pl=>(pl.level||1)===myLevel()&&!pl.left).map(pl=>pl.id));
+ const hereIds=new Set(activePlayers().filter(pl=>(pl.level||1)===myLevel()).map(pl=>pl.id));
  Object.keys(pawn3d).forEach(id=>{if(!hereIds.has(id)){
   if(pawn3d[id].parent)pawn3d[id].parent.remove(pawn3d[id]);delete pawn3d[id]}});
- players.filter(pl=>(pl.level||1)===myLevel()&&!pl.left).forEach((pl,pi)=>{const pp=playerXY(pl,pl.pos);
+ activePlayers().filter(pl=>(pl.level||1)===myLevel()).forEach((pl,pi)=>{const pp=playerXY(pl,pl.pos);
   if(!pawn3d[pl.id]){const grp=new THREE.Group();grp.userData.keep=true;
    const col=AV_COLORS[pi%AV_COLORS.length];
    const mat=c=>new THREE.MeshLambertMaterial({color:c});
@@ -696,12 +690,12 @@ function render(){if(!room)return;const p=myP();if(!p)return;
  const total=p.totalSteps||room.total,wait=room.openAt-Date.now();
  const fin=(room.finishers||[]).length;
  const theme=THEMES[((myLevel()-1)+Math.floor(p.pos/60))%THEMES.length];
- const ahead=players.filter(pl=>(pl.level||1)>myLevel()).length;
+ const ahead=activePlayers().filter(pl=>(pl.level||1)>myLevel()).length;
  $('status').textContent=(room.winner?'👑 '+room.winner+' đã phá đảo toàn bộ! ':'')+(ahead?'🚀 '+ahead+' bạn đã qua level trước, mình bước tiếp nhé! ':'')+
   (wait>0?'⏰ Đúng '+new Date(room.openAt).toLocaleString('vi-VN')+' mở cửa, còn '+
    Math.floor(wait/3600000)+' giờ '+Math.floor(wait%3600000/60000)+' phút '+
    Math.floor(wait%60000/1000)+' giây!':
-   '🏰 Level '+myLevel()+'/'+levelInfo(myLevel()).count+' ('+levelInfo(myLevel()).size+' câu) · 🏆'+((p.cups)||0)+' · '+theme.name+' · '+players.filter(x=>!x.left).length+' người đang trong mê cung');
+   '🏰 Level '+myLevel()+'/'+levelInfo(myLevel()).count+' ('+levelInfo(myLevel()).size+' câu) · 🏆'+((p.cups)||0)+' · '+theme.name+' · '+activePlayers().length+' người đang trong mê cung');
  $('info').textContent='Ô '+p.pos+'/'+total+' · còn '+(total-p.pos)+' bước'+
   ' · ⭐'+(p.coins||0)+' 🎁'+(p.rewards||0)+' 🌀'+(p.blacks||0)+' 🌟'+(p.golds||0)+
   ' · ❓Sai hộp '+(p.boxWrong||0)+'/5 · ✅'+(p.correct||0)+' ❌'+(p.wrong||0);
@@ -714,7 +708,7 @@ function render(){if(!room)return;const p=myP();if(!p)return;
  else if(lastWaitS!==null){lastWaitS=null;sGate()}
  if(frozen)setTimeout(render,300);
  if(room.winner&&!winPlayed){winPlayed=true;sWin()}
- $('board').innerHTML=[...players].sort((a,b)=>b.pos-a.pos).slice(0,30).map(pl=>
+ $('board').innerHTML='<div class="laneName"><b>🟢 Đang chơi: '+activePlayers().length+' người</b></div>'+activePlayers().sort((a,b)=>(b.level||1)-(a.level||1)||b.pos-a.pos).slice(0,30).map(pl=>
   '<div class="laneName">'+pl.name+' · Lv'+(pl.level||1)+' 🏆'+(pl.cups||0)+' · ô '+pl.pos+' · còn '+Math.max(0,(pl.totalSteps||total)-pl.pos)+
   ' bước · ⭐'+(pl.coins||0)+(pl.finished?' 🏆ĐÃ VỀ ĐÍCH':'')+(pl.left?' 🚪':'')+'</div>').join('');
  try{build3d()}catch(e){console.log(e)}}
@@ -734,7 +728,7 @@ async function walkSteps(from,to,total,opts){
     else if(k==='obs')ask='obs';
     else if(k==='question')ask='box'}});
   sStep();render();
-  if(ate)sSwallow(ate!=='coin'); // nuot ngay khi buoc qua, khong dung lai
+  if(ate){obs3d.forEach(o=>{if(o.userData.step===step)o.visible=false});sSwallow(ate!=='coin')} // vat pham bien mat + tieng nuot ngay, khong dung lai
   if(step===to||ask)await write; // chi cho ghi xong o o cuoi / o hoi
   await new Promise(r=>setTimeout(r,240)); // nhip buoc binh thuong, lien mach
   if(ask&&step<to||ask&&opts.askFinal){
@@ -746,11 +740,14 @@ async function walkSteps(from,to,total,opts){
 async function roll(){if(busy)return;busy=true;buildDice();sDice();
  const dice=1+Math.floor(Math.random()*6);
  const d=$('dice3d');
- d.style.transform='rotateX('+(720+Math.random()*360)+'deg) rotateY('+(720+Math.random()*360)+'deg)';
+ d.children[0].textContent=dice; // mat truoc mang so se ra
+ d.style.transition='none';d.style.transform='rotateX(0deg) rotateY(0deg)';
+ void d.offsetWidth; // chot trang thai dau
+ d.style.transition='transform 1.1s cubic-bezier(.2,.8,.3,1)';
+ d.style.transform='rotateX('+(720+360*Math.floor(Math.random()*2))+'deg) rotateY('+
+  (720+360*Math.floor(Math.random()*2))+'deg)'; // dung dung mat so
  $('status').textContent='🎲 Đang tung...';
- await new Promise(r=>setTimeout(r,1150));
- d.style.transform='rotateX(0deg) rotateY(0deg)';
- d.children[0].textContent=dice;
+ await new Promise(r=>setTimeout(r,1120)); // vua dung, thay so la buoc ngay
  $('status').textContent='🎲 Ra '+dice+' bước!';
  const startPos=myP().pos,total=myP().totalSteps||room.total;
  const landed=Math.min(total,startPos+dice);
