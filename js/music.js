@@ -29,10 +29,10 @@
   panel.style.display=panel.style.display==='none'?'block':'none'};
  document.addEventListener('click',e=>{
   if(!wrap.contains(e.target))panel.style.display='none'});
- const audio=new Audio();audio.loop=true;audio.volume=.55;
+ const audio=new Audio();audio.loop=true;audio.volume=.55;audio.preload='none';audio.pause();
  const sel=wrap.querySelector('#bgMusicSel'),btn=wrap.querySelector('#bgMusicBtn'),
        vol=wrap.querySelector('#bgMusicVol');
- const saved=localStorage.getItem('bgMusic')||'';
+ localStorage.removeItem('bgMusic');const saved='';
  fetch('https://api.github.com/repos/utlan1-hash/MeCungGame/contents/nhac')
   .then(r=>r.ok?r.json():[]).then(items=>{
    (items||[]).filter(x=>x.type==='file'&&/\.(mp3|ogg|wav|m4a)$/i.test(x.name))
@@ -45,9 +45,14 @@
     o.textContent='(chưa có nhạc, tải mp3 vào thư mục nhac)';o.disabled=true;
     sel.appendChild(o)}
   }).catch(()=>{});
- function setTrack(play){if(!sel.value){audio.pause();btn.textContent='▶ Phát';
+ function stopOld(){audio.pause();
+  try{audio.currentTime=0}catch(e){}
+  audio.removeAttribute('src');audio.load();delete audio.dataset.src;
+  document.querySelectorAll('audio').forEach(a=>{if(a!==audio)a.pause()})}
+ function setTrack(play){if(!sel.value){stopOld();btn.textContent='▶ Phát';
    toggle.textContent='🎵';localStorage.setItem('bgMusic','');return}
-  if(audio.dataset.src!==sel.value){audio.src=sel.value;audio.dataset.src=sel.value}
+  if(audio.dataset.src!==sel.value){stopOld();
+   audio.src=sel.value;audio.dataset.src=sel.value;audio.load()}
   localStorage.setItem('bgMusic',sel.value);
   if(play)audio.play().then(()=>{btn.textContent='⏸ Dừng';toggle.textContent='🎶'}).catch(()=>{})}
  sel.onchange=()=>setTrack(true);
@@ -55,7 +60,5 @@
   if(audio.paused)setTrack(true);
   else{audio.pause();btn.textContent='▶ Phát';toggle.textContent='🎵'}};
  vol.oninput=()=>audio.volume=vol.value/100;
- document.addEventListener('click',function once(){
-  if(sel.value&&audio.paused)setTrack(true);
-  document.removeEventListener('click',once)});
+ // Khong tu phat: chi phat khi nguoi dung chon bai hoac bam nut Phat
 })();
