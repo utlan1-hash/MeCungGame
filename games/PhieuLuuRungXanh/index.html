@@ -160,7 +160,17 @@ function normalizeQ(q){q={...q};
  q.question=q.question||q.text||q.q||q.content||q.cauHoi||'';
  if(!q.options)q.options=q.answers||q.choices||[q.a,q.b,q.c,q.d].filter(x=>x!=null);
  q.options=(q.options||[]).map(o=>String(o).replace(/^[A-Da-d][.)]\s*/,''));
- if(q.type==='fill'){q.answerText=q.answerText||'';if(!q.answerText&&typeof q.answer==='string'&&isNaN(Number(q.answer)))q.answerText=q.answer;if(!q.answerText&&typeof q.dapAn==='string'&&isNaN(Number(q.dapAn)))q.answerText=q.dapAn;q.correctIndexes=(q.correctIndexes||[]).map(Number).filter(i=>i>=0&&i<q.options.length);return q}
+ const fillVal=q.answerNumber!=null?q.answerNumber:q.correctNumber!=null?q.correctNumber:q.numberAnswer!=null?q.numberAnswer:q.correctText!=null?q.correctText:q.fillAnswer!=null?q.fillAnswer:null;
+ const typeStr=String(q.type||'').toLowerCase();
+ if(fillVal!=null||/number|fill|text|dien/.test(typeStr)||q.options.length<2||/chỉ điền|chi dien/i.test(q.question)){
+  q.type='fill';
+  q.answerText=String(q.answerText||(fillVal!=null?fillVal:
+   (q.correctAnswer!=null&&!(q.options.length>=2&&/^[A-Da-d]$/.test(String(q.correctAnswer).trim()))?q.correctAnswer:
+   q.answer!=null?q.answer:q.dapAn!=null?q.dapAn:q.dapAnDung!=null?q.dapAnDung:
+   (q.correctIndexes&&q.correctIndexes.length&&q.options[q.correctIndexes[0]]!=null?q.options[q.correctIndexes[0]]:
+   q.correctIndex!=null&&q.options[q.correctIndex]!=null?q.options[q.correctIndex]:
+   q.correct!=null?q.correct:q.options[0]||'')))).trim();
+  q.correctIndexes=[];return q}
  let raw=q.correctIndexes;
  if(!raw||!raw.length)raw=q.correctIndex!=null?[q.correctIndex]:
   q.answer!=null?[q.answer]:q.dapAn!=null?[q.dapAn]:
