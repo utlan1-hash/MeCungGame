@@ -82,7 +82,7 @@ async function joinGame(){const code=$('code').value.trim().toUpperCase();if(!co
   $('freeBox').classList.toggle('hidden',allowed.length>0);
   show('who');fillStudents();
  }catch(e){$('msg').innerHTML='<span class="err">Không tải được dữ liệu, kiểm tra mạng rồi thử lại.</span>'}}
-function fillStudents(){const c=game.data.classes.find(x=>x.name===$('stClass').value);
+function fillStudents(){const freeOnly=$('stClass').options.length===1&&!$('stClass').value;$('stClass').style.display=freeOnly?'none':'';$('stClass').previousElementSibling.style.display=freeOnly?'none':'';const isFree=!$('stClass').value;$('freeBox').classList.toggle('hidden',!isFree);$('stName').style.display=isFree?'none':'';$('stName').previousElementSibling.style.display=isFree?'none':'';const c=game.data.classes.find(x=>x.name===$('stClass').value);
  $('stName').innerHTML=c?c.students.map(n=>'<option>'+n+'</option>').join(''):'<option value="">(nhập tên ở ô dưới)</option>'}
 function toLobby(){const className=$('stClass').value;let name=$('stName').value;
  if(!className){name=$('freeName').value.trim();

@@ -78,9 +78,9 @@ border:2px solid rgba(255,255,255,.6);margin:6px 0}
 <h2>🚪 Cổng vào mê cung</h2>
 <input id="codeIn" inputmode="numeric" maxlength="6" placeholder="Mã phòng giáo viên gửi">
 <div id="studentList"></div>
-<input id="nameIn" placeholder="Tên của em">
-<label>⏰ Giờ mở cửa (người đầu tiên hẹn giờ, để trống = mở ngay)</label>
-<input id="openIn" type="datetime-local">
+<input id="nameIn" placeholder="Tên của em" style="display:none">
+<label id="openLabel" style="display:none">⏰ Giờ mở cửa (người đầu tiên hẹn giờ, để trống = mở ngay)</label>
+<input id="openIn" type="datetime-local" style="display:none">
 <p style="margin:8px 0 2px"><b>🧑 Chọn nhân vật của em:</b></p>
 <div id="charPick" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div>
 <button class="big" onclick="enter()">🌟 Bước vào mê cung</button>
@@ -326,37 +326,49 @@ const myRef=()=>roomRef().collection('players').doc(me.id);
 function myP(){return players.find(p=>p.id===me.id)}
 
 let studentListCode='';
+function gateMode(free){ // free: chi hop tu dat ten + chon nhan vat
+ $('nameIn').style.display=free?'':'none';
+ $('openIn').style.display=free?'none':'';
+ $('openLabel').style.display=free?'none':''}
 async function loadStudentList(){
  const code=$('codeIn').value.replace(/\D/g,''),box=$('studentList');
- if(!/^\d{6}$/.test(code)){box.innerHTML='';studentListCode='';return}
+ if(!/^\d{6}$/.test(code)){box.innerHTML='';studentListCode='';
+  $('nameIn').style.display='none';$('openIn').style.display='none';
+  $('openLabel').style.display='none';return}
  if(code===studentListCode)return;studentListCode=code;
- box.innerHTML='<p style="margin:6px 0">⏳ Đang tải danh sách học sinh...</p>';
+ box.innerHTML='<p style="margin:6px 0">⏳ Đang tải danh sách lớp...</p>';
  try{
   const d=await db.collection('mazeRoomCodes').doc(code).get();
-  if(!d.exists){box.innerHTML='<p style="margin:6px 0">❌ Mã phòng không đúng.</p>';return}
+  if(!d.exists){box.innerHTML='<p style="margin:6px 0">❌ Mã phòng không đúng.</p>';
+   gateMode(true);return}
   const r=d.data(),classNames=r.classes||[];
-  if(!classNames.length){box.innerHTML='<p style="margin:6px 0">🎮 Phòng chơi tự do, em tự nhập tên nhé.</p>';return}
+  if(!classNames.length){box.innerHTML='';gateMode(true);return}
   const t=await db.collection('mazeTeachers').doc(r.gvuid).get();
   const classes=(t.exists?(t.data().classes||[]):[])
-   .filter(c=>classNames.includes(c.name));
-  if(!classes.length||!classes.some(c=>(c.students||[]).length)){
-   box.innerHTML='<p style="margin:6px 0">🏫 Lớp '+classNames.join(', ')+
-    ' chưa có danh sách học sinh, em tự nhập tên nhé.</p>';return}
-  box.innerHTML='<p style="margin:8px 0 2px"><b>🏫 Chọn tên của em trong danh sách:</b></p>'+
-   classes.map(c=>'<p style="margin:8px 0 4px"><b>Lớp '+c.name+'</b> · '+
-    (c.students||[]).length+' học sinh</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+
-    (c.students||[]).map(s=>{
-     const nm=typeof s==='string'?s:(s.name||'');
-     return '<button type="button" class="stuBtn" data-name="'+
-      nm.replace(/"/g,'&quot;')+'" style="padding:8px 12px;border-radius:12px;'+
-      'background:rgba(255,255,255,.92);color:#1e3a8a;font-weight:700">'+nm+'</button>'}).join('')+
-    '</div>').join('');
-  box.querySelectorAll('.stuBtn').forEach(b=>b.onclick=()=>{
-   $('nameIn').value=b.dataset.name;
-   box.querySelectorAll('.stuBtn').forEach(x=>x.style.outline='');
-   b.style.outline='4px solid #facc15';sClick()});
- }catch(e){box.innerHTML='<p style="margin:6px 0">Chưa tải được danh sách ('+
-  (e.code||e.message)+'), em tự nhập tên nhé.</p>'}}
+   .filter(c=>classNames.includes(c.name)&&(c.students||[]).length);
+  if(!classes.length){box.innerHTML='';gateMode(true);return}
+  gateMode(false);
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  box.innerHTML='<label style="display:block;margin:8px 0 2px"><b>🏫 Lớp của em:</b></label>'+
+   '<select id="classSel" style="width:100%;padding:11px;border-radius:12px;font-size:16px">'+
+   '<option value="">— Nhấp chọn lớp —</option>'+
+   classes.map((c,i)=>'<option value="'+i+'">Lớp '+esc(c.name)+' · '+
+    c.students.length+' học sinh</option>').join('')+'</select>'+
+   '<div id="stuWrap" style="display:none"><label style="display:block;margin:8px 0 2px">'+
+   '<b>🎒 Tên của em:</b></label>'+
+   '<select id="stuSel" style="width:100%;padding:11px;border-radius:12px;font-size:16px"></select></div>';
+  const classSel=box.querySelector('#classSel'),stuWrap=box.querySelector('#stuWrap'),
+        stuSel=box.querySelector('#stuSel');
+  classSel.onchange=()=>{ $('nameIn').value='';
+   if(classSel.value===''){stuWrap.style.display='none';return}
+   const c=classes[Number(classSel.value)];
+   stuSel.innerHTML='<option value="">— Chọn tên của em —</option>'+
+    c.students.map(s=>{const nm=typeof s==='string'?s:(s.name||'');
+     return '<option value="'+esc(nm)+'">'+esc(nm)+'</option>'}).join('');
+   stuWrap.style.display='';sClick()};
+  stuSel.onchange=()=>{$('nameIn').value=stuSel.value;if(stuSel.value)sClick()};
+  if(classes.length===1){classSel.value='0';classSel.onchange()}
+ }catch(e){box.innerHTML='';gateMode(true)}}
 async function enter(){const code=$('codeIn').value.replace(/\D/g,''),name=$('nameIn').value.trim();
  if(!/^\d{6}$/.test(code)||name.length<2){$('msg').textContent='Nhập mã 6 số và tên của em nhé.';return}
  $('msg').textContent='Đang mở cổng mê cung...';
@@ -397,7 +409,7 @@ async function enter(){const code=$('codeIn').value.replace(/\D/g,''),name=$('na
  }catch(e){$('msg').textContent='Không vào được ('+(e.code||e.message)+'). Kiểm tra Rules nhé.'}}
 function mazeTotal(){return room?room.total:qs.length*2+10}
 async function patchMe(fn){const p={coins:0,rewards:0,blacks:0,golds:0,boxWrong:0,cleared:[],...myP()};
- fn(p);p.lastSeen=Date.now();await myRef().set(p);
+ fn(p);p.lastSeen=Date.now();const li=players.findIndex(x=>x.id===me.id);if(li>=0)players[li]={...players[li],...p};await myRef().set(p);
  if(p.pos>=(p.totalSteps||room.total)&&!p.finished){p.finished=true;await myRef().set(p);
   await db.runTransaction(async tx=>{const rm=(await tx.get(roomRef())).data();
    const fin=[...(rm.finishers||[])];
@@ -711,7 +723,7 @@ async function walkSteps(from,to,total,opts){
  opts=opts||{};
  for(let step=from+1;step<=to;step++){
   let ate=null,ask=null;
-  await patchMe(p=>{p.pos=step;
+  const write=patchMe(p=>{p.pos=step;
    if(step<total&&!p.cleared.includes(step)){
     const k=tileKind(step,total,levelInfo(myLevel()).size);
     if(k==='coin'){p.coins++;p.cleared.push(step);ate='coin'}
@@ -722,8 +734,9 @@ async function walkSteps(from,to,total,opts){
     else if(k==='obs')ask='obs';
     else if(k==='question')ask='box'}});
   sStep();render();
-  if(ate){await new Promise(r=>setTimeout(r,120));sSwallow(ate!=='coin')}
-  await new Promise(r=>setTimeout(r,380));
+  if(ate)sSwallow(ate!=='coin'); // nuot ngay khi buoc qua, khong dung lai
+  if(step===to||ask)await write; // chi cho ghi xong o o cuoi / o hoi
+  await new Promise(r=>setTimeout(r,240)); // nhip buoc binh thuong, lien mach
   if(ask&&step<to||ask&&opts.askFinal){
    const ok=await askQuestion(ask);
    if(!ok)return step;

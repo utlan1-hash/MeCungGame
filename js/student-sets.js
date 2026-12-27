@@ -3,7 +3,7 @@
 if(typeof show!=='function'){window.show=function(id){
  ['join','who','lobby','wait','play','finish'].forEach(x=>{
   const el=document.getElementById(x);if(el)el.classList.toggle('hidden',x!==id)})}}
-if(typeof fillStudents!=='function'){window.fillStudents=function(){
+if(typeof fillStudents!=='function'){window.fillStudents=function(){const sc=document.getElementById('stClass');const freeOnly=sc.options.length===1&&!sc.value;sc.style.display=freeOnly?'none':'';sc.previousElementSibling.style.display=freeOnly?'none':'';const isFree=!sc.value;document.getElementById('freeBox').classList.toggle('hidden',!isFree);const sn=document.getElementById('stName');sn.style.display=isFree?'none':'';sn.previousElementSibling.style.display=isFree?'none':'';
  const c=game&&game.data.classes.find(x=>x.name===document.getElementById('stClass').value);
  document.getElementById('stName').innerHTML=c?c.students.map(n=>'<option>'+n+'</option>').join('')
   :'<option value="">(nhập tên ở ô dưới)</option>'}}
