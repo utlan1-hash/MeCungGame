@@ -344,7 +344,7 @@ async function loadStudentList(){
   const d=await db.collection('mazeRoomCodes').doc(code).get();
   if(!d.exists){box.innerHTML='<p style="margin:6px 0">❌ Mã phòng không đúng.</p>';
    gateMode(true);return}
-  const r=d.data(),classNames=r.classes||[];
+  const r=d.data();if(r.game&&r.game!=='me-cung-sieu-to'){location.href=r.game==='me-cung'?'../../index.html?roomcode='+code:'../'+encodeURIComponent(r.game)+'/?roomcode='+code;return}const classNames=r.classes||[];
   if(!classNames.length){box.innerHTML='';gateMode(true);return}
   const t=await db.collection('mazeTeachers').doc(r.gvuid).get();
   const classes=(t.exists?(t.data().classes||[]):[])

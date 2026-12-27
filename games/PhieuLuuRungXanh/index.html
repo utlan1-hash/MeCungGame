@@ -149,8 +149,8 @@ input,select{width:100%;padding:13px;border:2px solid #e7ddc4;border-radius:14px
 <button class="big" onclick="location.reload()">🔁 Chơi lại</button></div>
 </div>
 <script>
-
-const $=id=>document.getElementById(id); // db lay tu ../../js/firebase-config.js cua MeCung
+firebase.initializeApp({apiKey:"AIzaSyCa9Ks8sCpQGmPxZhghJjfWSetJVsTLW2I",authDomain:"edu-game-hub-43fac.firebaseapp.com",projectId:"edu-game-hub-43fac",storageBucket:"edu-game-hub-43fac.firebasestorage.app",messagingSenderId:"18487036085",appId:"1:18487036085:web:dab411cab0be480dc596fc",measurementId:"G-H1LG7YY1H8"});
+const db=firebase.firestore(),$=id=>document.getElementById(id);
 const BAD=['đụ','địt','cặc','lồn','buồi','đéo','vãi','chó','ngu','khốn','mẹ mày','fuck','shit','bitch'];
 let game=null,st=null,timer=null;
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
@@ -183,6 +183,7 @@ async function joinGame(){const code=$('code').value.trim();
   const cd=await db.collection('mazeRoomCodes').doc(code).get();
   if(!cd.exists){$('msg').innerHTML='<span class="err">Mã phòng không đúng, kiểm tra lại nhé.</span>';return}
   const r=cd.data();
+  if(r.game&&r.game!=='PhieuLuuRungXanh'){location.href=r.game==='me-cung'?'../../index.html?roomcode='+code:'../'+encodeURIComponent(r.game)+'/?roomcode='+code;return}
   const td=await db.collection('mazeTeachers').doc(r.gvuid).get();
   if(!td.exists){$('msg').innerHTML='<span class="err">Chưa thấy dữ liệu giáo viên của phòng này.</span>';return}
   const t=td.data(),sets=t.sets||[];
