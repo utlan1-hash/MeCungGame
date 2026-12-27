@@ -14,8 +14,8 @@ background:#f59e0b;color:#fff;cursor:pointer;margin:5px}
 #playBox{position:fixed;inset:0;touch-action:none;overscroll-behavior:none}
 #board3d{position:absolute;inset:0;touch-action:none;cursor:grab}
 #hud{position:absolute;right:10px;top:10px;z-index:20;text-align:center;
-background:rgba(15,10,40,.16);border:1.5px solid rgba(255,255,255,.4);border-radius:18px;
-padding:10px;max-width:300px;text-shadow:0 2px 6px #000;backdrop-filter:blur(4px)}
+background:transparent;border:0;border-radius:18px;
+padding:10px;max-width:300px;text-shadow:0 2px 6px #000;backdrop-filter:none}
 #status{font-weight:800;font-size:16px}#info{font-size:14px;font-weight:700;margin-top:4px}
 #diceArea{perspective:700px;touch-action:none;height:118px;display:flex;align-items:center;justify-content:center}
 #dice3d{width:82px;height:82px;position:relative;transform-style:preserve-3d;
@@ -26,9 +26,9 @@ background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(253,230,138,.75));
 border:3px solid rgba(245,158,11,.9);box-shadow:inset 0 0 24px #fbbf2488}
 #rollBtn{font-size:21px;padding:14px 24px;background:rgba(245,158,11,.88)}
 #rollBtn:disabled{opacity:.45}
-#board{position:absolute;left:8px;top:8px;z-index:20;max-height:52vh;overflow:auto;
+#board{position:absolute;left:8px;top:44px;z-index:20;max-height:52vh;overflow:auto;
 max-width:310px;font-size:13px}
-.laneName{background:rgba(0,0,0,.45);border-radius:10px;padding:6px 10px;margin:4px 0;font-weight:700}
+.laneName{background:transparent;text-shadow:0 2px 6px #000,0 0 3px #000;border-radius:10px;padding:6px 10px;margin:4px 0;font-weight:700}
 #zoomBox{position:absolute;right:12px;bottom:92px;z-index:20;text-align:center}
 #zoomBox button{width:52px;height:52px;border-radius:50%;font-size:23px;padding:0;
 background:rgba(15,10,40,.45);border:2px solid rgba(255,255,255,.6)}
@@ -59,9 +59,8 @@ border:2px solid rgba(255,255,255,.6);margin:6px 0}
 
 .card{width:min(94vw,600px);margin:12px auto;box-sizing:border-box}
 #enterBox{max-height:96dvh;overflow-y:auto}
-#board{background:rgba(15,10,40,.16)!important;text-shadow:0 2px 6px #000}
 @media(max-width:700px){
- #hud{max-width:46vw;padding:6px}
+ #hud{max-width:46vw;padding:6px;font-size:12px}
  #status{font-size:12px}#info{font-size:11px}
  #board{max-width:48vw;font-size:11px}
  #rollBtn{font-size:15px;padding:9px 10px}
@@ -91,7 +90,7 @@ Chỉ khi <b>bước cuối dính ô chướng ngại</b> mới trả lời đ�
 sai đủ 5 lượt ở hộp câu hỏi sẽ dừng cuộc chơi.</p></div>
 
 <div id="playBox" class="hidden">
-<div id="board3d"></div><div id="board"></div>
+<div id="board3d"></div><button id="togBoard" onclick="toggleBoard()" title="Ẩn/hiện bảng xếp hạng" style="position:absolute;left:8px;top:8px;z-index:30;padding:4px 9px;font-size:15px;background:rgba(15,10,40,.35);border-radius:10px">👁️</button><div id="board"></div>
 <div id="hud"><div id="status"></div><div id="info"></div>
 <div id="diceArea"><div id="dice3d"></div></div>
 <button id="rollBtn" onclick="roll()">🎲 Tung xúc xắc</button><br>
@@ -378,8 +377,24 @@ let scene,camera,renderer,pawn3d={},obs3d=[],cup3d=null,sparkles=null,camH=11,ov
 let camX=0,camZ=0,builtKey='',panX=0,panZ=0,lastBuildPanX=0,lastBuildPanZ=0,camInit=false;
 function zoomCam(d){camH=Math.max(6,Math.min(130,camH+d*8))}
 function toggleOverview(){overview=!overview;camH=overview?95:11}
-function toggleInfo(){const h=$('hud'),b=$('board');
- const hide=b.style.display!=='none';b.style.display=hide?'none':'';
+let swallowAC=null;
+function sSwallow(big){try{
+ swallowAC=swallowAC||new (window.AudioContext||window.webkitAudioContext)();
+ if(swallowAC.state==='suspended')swallowAC.resume();
+ const t=swallowAC.currentTime,o=swallowAC.createOscillator(),gn=swallowAC.createGain();
+ o.type='sine';o.frequency.setValueAtTime(big?520:700,t);
+ o.frequency.exponentialRampToValueAtTime(big?180:240,t+.16);
+ o.frequency.exponentialRampToValueAtTime(big?900:1200,t+.24);
+ gn.gain.setValueAtTime(.22,t);
+ gn.gain.exponentialRampToValueAtTime(.001,t+.28);
+ o.connect(gn).connect(swallowAC.destination);o.start(t);o.stop(t+.3);
+}catch(e){}}
+function toggleBoard(){const b=$('board');
+ b.style.display=b.style.display==='none'?'':'none';
+ $('togBoard').textContent=b.style.display==='none'?'🙈':'👁️'}
+function toggleInfo(){const h=$('hud');
+ const hide=h.dataset.infoHidden!=='1';h.dataset.infoHidden=hide?'1':'';
+ $('status').style.display=hide?'none':'';
  $('info').style.display=hide?'none':''}
 function sprite(txt,size){const c=document.createElement('canvas');c.width=c.height=128;
  const x=c.getContext('2d');x.font='96px serif';x.textAlign='center';x.textBaseline='middle';
@@ -550,8 +565,6 @@ function build3d(){init3d();if(!room||!maze)return;
    nose.position.set(0,-.05,.45);headG.add(nose);
    const mouth=new THREE.Mesh(new THREE.TorusGeometry(.11,.028,8,16,Math.PI),mat(0xbe123c));
    mouth.position.set(0,-.16,.42);mouth.rotation.z=Math.PI;headG.add(mouth);
-   // bieu tuong nhan vat da chon bay tren dau
-   const face=sprite(pl.avatar||AV[pi%AV.length],.95);face.position.y=2.95;grp.add(face);
    // tay chan co khop: xoay quanh vai va hong
    function limb(x,y,len,r,color,shoe){
     const pivot=new THREE.Group();pivot.position.set(x,y,0);
@@ -566,8 +579,8 @@ function build3d(){init3d();if(!room||!maze)return;
    const armL=limb(-.56,1.46,.72,.12,col,false);
    const armR=limb(.56,1.46,.72,.12,col,false);
    armL.rotation.z=.16;armR.rotation.z=-.16;
-   grp.userData.parts={legL,legR,armL,armR,headG,body,face};
-   const nm=labelSprite(pl.name.slice(0,10));nm.position.y=3.65;grp.add(nm);
+   grp.userData.parts={legL,legR,armL,armR,headG,body};
+   const nm=labelSprite(pl.name.slice(0,10));nm.position.y=3.15;grp.add(nm);
    const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.09,8,28),
     new THREE.MeshBasicMaterial({color:pl.id===me.id?0xfbbf24:0xffffff}));
    ring.rotation.x=Math.PI/2;ring.position.y=.12;grp.add(ring);
@@ -658,6 +671,30 @@ function render(){if(!room)return;const p=myP();if(!p)return;
   '<div class="laneName">'+pl.name+' · Lv'+(pl.level||1)+' 🏆'+(pl.cups||0)+' · ô '+pl.pos+' · còn '+Math.max(0,(pl.totalSteps||total)-pl.pos)+
   ' bước · ⭐'+(pl.coins||0)+(pl.finished?' 🏆ĐÃ VỀ ĐÍCH':'')+(pl.left?' 🚪':'')+'</div>').join('');
  try{build3d()}catch(e){console.log(e)}}
+
+async function walkSteps(from,to,total,opts){
+ opts=opts||{};
+ for(let step=from+1;step<=to;step++){
+  let ate=null,ask=null;
+  await patchMe(p=>{p.pos=step;
+   if(step<total&&!p.cleared.includes(step)){
+    const k=tileKind(step,total,levelInfo(myLevel()).size);
+    if(k==='coin'){p.coins++;p.cleared.push(step);ate='coin'}
+    else if(k==='reward'){p.rewards++;p.cleared.push(step);ate='reward'}
+    else if(k==='obs'&&opts.neutralizeObs&&step===to){p.cleared.push(step);
+     opts.msg='🛡️ Né chướng ngại: ô đích bị vô hiệu hoá, lắp phẳng!'}
+    else if(k==='obs'&&step<to){p.cleared.push(step);ate='obs'}
+    else if(k==='obs')ask='obs';
+    else if(k==='question')ask='box'}});
+  sStep();render();
+  if(ate){await new Promise(r=>setTimeout(r,120));sSwallow(ate!=='coin')}
+  await new Promise(r=>setTimeout(r,300));
+  if(ask&&step<to||ask&&opts.askFinal){
+   const ok=await askQuestion(ask);
+   if(!ok)return step;
+   while(Date.now()<freezeUntil){render();
+    await new Promise(r=>setTimeout(r,400))}}}
+ return to}
 async function roll(){if(busy)return;busy=true;buildDice();sDice();
  const dice=1+Math.floor(Math.random()*6);
  const d=$('dice3d');
@@ -667,12 +704,12 @@ async function roll(){if(busy)return;busy=true;buildDice();sDice();
  d.style.transform='rotateX(0deg) rotateY(0deg)';
  d.children[0].textContent=dice;
  $('status').textContent='🎲 Ra '+dice+' bước!';
- let landed=0;
- await patchMe(p=>{const from=p.pos;
-  p.pos=Math.min(p.totalSteps||room.total,p.pos+dice);landed=p.pos;
-  collectRange(p,from,Math.max(from,landed-1))});
- for(let i=0;i<dice;i++){await new Promise(r=>setTimeout(r,170));sStep()}
- busy=false;await afterLand(landed);render()}
+ const startPos=myP().pos,total=myP().totalSteps||room.total;
+ const landed=Math.min(total,startPos+dice);
+ const stoppedAt=await walkSteps(startPos,landed,total,{askFinal:true});
+ busy=false;
+ if(stoppedAt===landed)await afterLand(landed);
+ render()}
 
 async function advanceLevel(){sWin();
  const info=levelInfo(myLevel());
@@ -705,9 +742,7 @@ async function afterLand(landed){const p=myP();
    if(!pl.cleared.includes(landed))pl.cleared.push(landed)});return}
  if(kind==='gold'){sGold();$('wheelBox').classList.remove('hidden');
   $('wheelNum').textContent='?';$('spinBtn').disabled=false;return}
- if(kind==='obs')askQuestion('obs');
- else if(kind==='question')askQuestion('box');
- else if(kind==='reward')sReward();else sCoin()}
+ /* obs/box da hoi ngay khi buoc toi o, coin/reward da nuot */}
 async function spinWheel(){$('spinBtn').disabled=true;sWheel();
  const w=$('wheel');w.style.transition='transform 1.4s cubic-bezier(.2,.8,.3,1)';
  w.style.transform='rotate('+(720+Math.random()*360)+'deg)';
@@ -717,14 +752,14 @@ async function spinWheel(){$('spinBtn').disabled=true;sWheel();
  $('wheelNum').textContent='+'+n+' bước';sGold();
  await new Promise(r=>setTimeout(r,600));
  $('wheelBox').classList.add('hidden');w.style.transform='';
- let msg='';
- await patchMe(pl=>{pl.golds++;const from=pl.pos,to=Math.min(pl.totalSteps||room.total,from+n);
-  collectRange(pl,from,to);
-  if(tileKind(to,pl.totalSteps||room.total,levelInfo(myLevel()).size)==='obs')
-   msg='🛡️ Né chướng ngại: ô đích bị vô hiệu hoá, lắp phẳng!';
-  pl.pos=to});
- if(msg)$('status').textContent=msg;render()}
+ const from=myP().pos,total=myP().totalSteps||room.total;
+ const to=Math.min(total,from+n);const opts={neutralizeObs:true,askFinal:true,msg:''};
+ await patchMe(pl=>{pl.golds++});
+ await walkSteps(from,to,total,opts);
+ if(opts.msg)$('status').textContent=opts.msg;render()}
+let qResolve=null;
 function askQuestion(mode){qMode=mode;
+ const done=new Promise(r=>{if(!qResolve)qResolve=r});
  const lqs=levelQs();curQ=lqs[Math.floor(Math.random()*lqs.length)];
  if(mode==='obs'){sMonster();setTimeout(sQuestion,350);
   $('qTitle').textContent='👾 Chướng ngại vật! Trả lời đúng để hồi sinh đi tiếp'}
@@ -739,7 +774,8 @@ function askQuestion(mode){qMode=mode;
   setTimeout(()=>{const f=$('fillIn');if(f)f.focus()},150);
  }else{
   $('qAns').innerHTML=(curQ.options||[]).map((o,i)=>
-   '<button class="ans" onclick="pick('+i+')"><b>'+'ABCD'[i]+'.</b> '+o+'</button>').join('')}}
+   '<button class="ans" onclick="pick('+i+')"><b>'+'ABCD'[i]+'.</b> '+o+'</button>').join('')}
+ return done}
 function pickFill(){const v=($('fillIn').value||'').trim();
  if(!v){$('fb').textContent='✏️ Em điền đáp án trước nhé!';return}
  const norm=s=>String(s).trim().toLowerCase().replace(/\s+/g,' ').replace(',','.');
@@ -753,20 +789,21 @@ async function judge(ok){
   if(ok){sRight();$('fb').textContent='🎉 Đúng! Hồi sinh thành công, nhưng bị đóng băng 10 giây 🧊';
    await patchMe(p=>{p.correct++;if(!p.cleared.includes(p.pos))p.cleared.push(p.pos)});
    freezeUntil=Date.now()+10000;setTimeout(sFreeze,400);
-   setTimeout(()=>{$('qBox').classList.add('hidden');render()},1300)}
+   setTimeout(()=>{$('qBox').classList.add('hidden');render();if(qResolve){const f=qResolve;qResolve=null;f(true)}},1300)}
   else{sWrong();$('fb').textContent='❌ Chưa đúng! Đáp án đúng là '+(curQ.isFill?curQ.fillAnswer:'ABCD'[curQ.correctIndex]+'. '+curQ.options[curQ.correctIndex])+' — thử câu khác nhé!';
    await patchMe(p=>{p.wrong++});
    setTimeout(()=>askQuestion('obs'),1300)}
  }else{
   if(ok){sRight();$('fb').textContent='🎉 Đúng! Mở được Hộp câu hỏi, đi tiếp nhé!';
    await patchMe(p=>{p.correct++;if(!p.cleared.includes(p.pos))p.cleared.push(p.pos)});
-   setTimeout(()=>$('qBox').classList.add('hidden'),1200)}
+   setTimeout(()=>{$('qBox').classList.add('hidden');if(qResolve){const f=qResolve;qResolve=null;f(true)}},1200)}
   else{sWrong();let stopped=false;
    await patchMe(p=>{p.wrong++;p.boxWrong=(p.boxWrong||0)+1;
     if(p.boxWrong>=5)stopped=true});
    $('fb').textContent='❌ Sai rồi! Đáp án đúng là '+(curQ.isFill?curQ.fillAnswer:'ABCD'[curQ.correctIndex]+'. '+curQ.options[curQ.correctIndex])+' · Đã sai hộp '+(myP().boxWrong||0)+'/5 lượt';
    setTimeout(()=>{$('qBox').classList.add('hidden');
-    if(stopped)$('stopBox').classList.remove('hidden')},1400)}}
+    if(stopped)$('stopBox').classList.remove('hidden');
+    if(qResolve){const f=qResolve;qResolve=null;f(!stopped)}},1400)}}
  render()}
 async function chooseStop(choice){$('stopBox').classList.add('hidden');
  if(choice==='watch'){watching=true;render()}
@@ -818,7 +855,8 @@ const urlP=new URLSearchParams(location.search);
 if(urlP.get('roomcode'))$('codeIn').value=urlP.get('roomcode');
 drawCharPick();
 try{const s=JSON.parse(localStorage.getItem('giantSession')||'null');
- if(s){if(!urlP.get('roomcode'))$('codeIn').value=s.roomCode;$('nameIn').value=s.name}}catch(e){}
+ if(s){if(!urlP.get('roomcode'))$('codeIn').value=s.roomCode;
+  $('nameIn').value=s.name}}catch(e){}
 </script>
 <script src="../../js/music.js?v=20261226"></script>
 </body></html>
