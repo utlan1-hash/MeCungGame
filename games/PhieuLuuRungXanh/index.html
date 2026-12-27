@@ -2,6 +2,8 @@
 <title>Phiêu lưu rừng xanh</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="../../js/firebase-config.js"></script>
 <script>window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']]}};</script>
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 <style>
@@ -110,8 +112,8 @@ input,select{width:100%;padding:13px;border:2px solid #e7ddc4;border-radius:14px
 @media(max-width:700px){.answers{grid-template-columns:1fr}.card{padding:22px}}
 </style></head><body><div id="bgA"></div><div id="bgB"></div><div id="bgVeil"></div><div id="fx"></div><div id="sceneBanner"></div><canvas id="fw"></canvas><div class="wrap" id="wrapBox">
 <div id="join" class="card" style="max-width:560px;margin:40px auto">
-<h1 style="margin:0">🌳 Phiêu lưu rừng xanh</h1><p id="joinInfo">Nhập mã game của giáo viên.</p>
-<label>Mã game</label><input id="code" style="text-transform:uppercase">
+<h1 style="margin:0">🌳 Phiêu lưu rừng xanh</h1><p id="joinInfo">Nhập mã phòng 6 số giáo viên gửi, hoặc mở link phòng giáo viên gửi. <a href="../../index.html?home=1">🏠 Về Danh Sách Game</a></p>
+<label>Mã phòng</label><input id="code" inputmode="numeric" maxlength="6" placeholder="Ví dụ: 123456">
 <button class="big" onclick="joinGame()">Tiếp tục</button><p id="msg"></p></div>
 
 <div id="who" class="card hidden" style="max-width:560px;margin:40px auto">
@@ -147,34 +149,72 @@ input,select{width:100%;padding:13px;border:2px solid #e7ddc4;border-radius:14px
 <button class="big" onclick="location.reload()">🔁 Chơi lại</button></div>
 </div>
 <script>
-firebase.initializeApp({apiKey:"AIzaSyCa9Ks8sCpQGmPxZhghJjfWSetJVsTLW2I",authDomain:"edu-game-hub-43fac.firebaseapp.com",projectId:"edu-game-hub-43fac",storageBucket:"edu-game-hub-43fac.firebasestorage.app",messagingSenderId:"18487036085",appId:"1:18487036085:web:dab411cab0be480dc596fc",measurementId:"G-H1LG7YY1H8"});
-const db=firebase.firestore(),$=id=>document.getElementById(id);
+
+const $=id=>document.getElementById(id); // db lay tu ../../js/firebase-config.js cua MeCung
 const BAD=['đụ','địt','cặc','lồn','buồi','đéo','vãi','chó','ngu','khốn','mẹ mày','fuck','shit','bitch'];
 let game=null,st=null,timer=null;
 const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 function show(id){['join','who','play','finish'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
-async function joinGame(){const code=$('code').value.trim().toUpperCase();if(!code)return;
- const cd=await db.collection('gameCodes').doc(code).get();
- if(!cd.exists){$('msg').innerHTML='<span class="err">Mã game không đúng.</span>';return}
- const username=cd.data().username;
- const t=(await db.collection('teachers').doc(username).get()).data();
- const data=(await db.collection('teacherData').doc(username).get()).data();
- if(!data||!data.published){$('msg').innerHTML='<span class="err">Giáo viên chưa mở game.</span>';return}
- const qp=new URLSearchParams(location.search);
- const wantIds=(qp.get('sets')||qp.get('set')||'').split(',').map(Number).filter(Boolean);
- const useIds=wantIds.length?wantIds:((data.activeSetIds&&data.activeSetIds.length)?data.activeSetIds.map(Number):(data.activeSetId?[Number(data.activeSetId)]:[]));
- const useSets=(data.sets||[]).filter(x=>useIds.includes(x.id));
- const set=useSets.length?{name:useSets.map(x=>x.name).join(' + '),questions:useSets.flatMap(x=>x.questions||[])}:null;
- if(!set||!set.questions.length){$('msg').innerHTML='<span class="err">Bộ câu hỏi chưa có câu nào.</span>';return}
- game={username,teacherName:t.displayName,data,set,code};
- $('whoTitle').textContent='🌳 Phiêu lưu rừng xanh · '+set.name+' — '+t.displayName;
- const allowed=data.settings.allowedClasses||[];
- const classes=data.classes.filter(c=>!allowed.length||allowed.includes(c.name));
- $('stClass').innerHTML=classes.map(c=>'<option>'+c.name+'</option>').join('')+(allowed.length?'':'<option value="">Chơi tự do</option>');
- $('freeBox').classList.toggle('hidden',allowed.length>0);
- show('who');fillStudents()}
-function fillStudents(){const c=game.data.classes.find(x=>x.name===$('stClass').value);
- $('stName').innerHTML=c?c.students.map(n=>'<option>'+n+'</option>').join(''):'<option value="">(nhập tên ở ô dưới)</option>'}
+
+function normalizeQ(q){q={...q};
+ q.question=q.question||q.text||q.q||q.content||q.cauHoi||'';
+ if(!q.options)q.options=q.answers||q.choices||[q.a,q.b,q.c,q.d].filter(x=>x!=null);
+ q.options=(q.options||[]).map(o=>String(o).replace(/^[A-Da-d][.)]\s*/,''));
+ if(q.type==='fill'){q.answerText=q.answerText||q.answer||q.dapAn||q.correctAnswer||'';q.correctIndexes=[];return q}
+ let raw=q.correctIndexes;
+ if(!raw||!raw.length)raw=q.correctIndex!=null?[q.correctIndex]:
+  q.answer!=null?[q.answer]:q.dapAn!=null?[q.dapAn]:
+  q.correct!=null?[q.correct]:q.correctAnswer!=null?[q.correctAnswer]:[0];
+ if(typeof raw==='string')raw=raw.split(/[,\s]+/).filter(Boolean);
+ let idx=raw.map(v=>{
+  if(typeof v==='string'&&/^[A-Da-d]$/.test(v.trim()))return v.trim().toUpperCase().charCodeAt(0)-65;
+  const n=Number(v);if(!isNaN(n))return n;
+  const byText=q.options.findIndex(o=>o.trim().toLowerCase()===String(v).trim().toLowerCase());
+  return byText>=0?byText:0});
+ if(idx.some(i=>i>=q.options.length))idx=idx.map(i=>i-1);
+ q.correctIndexes=[...new Set(idx.filter(i=>i>=0&&i<q.options.length))];
+ if(!q.correctIndexes.length)q.correctIndexes=[0];
+ if(!q.type||q.type==='single')q.type=q.correctIndexes.length>1?'multiple':'single';
+ return q}
+async function joinGame(){const code=$('code').value.trim();
+ if(!/^\d{6}$/.test(code)){$('msg').innerHTML='<span class="err">Nhập mã phòng 6 số giáo viên gửi nhé.</span>';return}
+ $('msg').textContent='Đang vào phòng...';
+ try{
+  const cd=await db.collection('mazeRoomCodes').doc(code).get();
+  if(!cd.exists){$('msg').innerHTML='<span class="err">Mã phòng không đúng, kiểm tra lại nhé.</span>';return}
+  const r=cd.data();
+  const td=await db.collection('mazeTeachers').doc(r.gvuid).get();
+  if(!td.exists){$('msg').innerHTML='<span class="err">Chưa thấy dữ liệu giáo viên của phòng này.</span>';return}
+  const t=td.data(),sets=t.sets||[];
+  const idx=r.sets==='all'?sets.map((_,i)=>i):(r.sets||[]);
+  const chosen=idx.map(i=>sets[i]).filter(Boolean);
+  const questions=chosen.flatMap(x=>x.questions||[]).map(normalizeQ).filter(q=>q.question);
+  if(!questions.length){$('msg').innerHTML='<span class="err">Bộ câu hỏi của phòng chưa có câu nào.</span>';return}
+  const set={name:chosen.map(x=>x.name).join(' + '),questions};
+  let classes=(t.classes||[]).map(c=>({name:c.name,
+   students:(c.students||[]).map(s=>typeof s==='string'?s:(s.name||''))}));
+  if(r.classes&&r.classes.length)classes=classes.filter(c=>r.classes.includes(c.name));
+  const free=!!r.free||!classes.length;
+  game={username:r.gvuid,teacherName:t.displayName||t.name||'Giáo viên',
+   data:{classes,settings:{musicEnabled:false,musicTrack:'arcade',musicVolume:60,sfxEnabled:true}},set,code,free};
+  $('whoTitle').textContent='🌳 Phiêu lưu rừng xanh · '+set.name+' — '+game.teacherName;
+  $('stClass').innerHTML=classes.map(c=>'<option>'+c.name+'</option>').join('')
+   +(free?'<option value="">Chơi tự do</option>':'');
+  show('who');fillStudents();
+ }catch(e){$('msg').innerHTML='<span class="err">'+(e.code==='permission-denied'
+  ?'Firebase chưa cho học sinh đọc mã phòng. Giáo viên dán bộ Rules mới rồi bấm Publish nhé.'
+  :'Không vào được phòng ('+(e.code||e.message)+').')+'</span>'}}
+
+function fillStudents(){const isFree=!$('stClass').value;
+ const freeOnly=$('stClass').options.length===1&&isFree;
+ $('stClass').style.display=freeOnly?'none':'';
+ $('stClass').previousElementSibling.style.display=freeOnly?'none':'';
+ $('freeBox').classList.toggle('hidden',!isFree);
+ $('stName').style.display=isFree?'none':'';
+ $('stName').previousElementSibling.style.display=isFree?'none':'';
+ const c=game.data.classes.find(x=>x.name===$('stClass').value);
+ $('stName').innerHTML=c?c.students.map(n=>'<option>'+n+'</option>').join('')
+  :'<option value="">(nhập tên ở ô dưới)</option>'}
 function startPlay(){const className=$('stClass').value;let name=$('stName').value;
  if(!className){name=$('freeName').value.trim();
   if(name.length<2){$('stmsg').innerHTML='<span class="err">Hãy nhập tên của em.</span>';return}
@@ -393,15 +433,15 @@ function judge(ok,picked){if(st.locked)return;st.locked=true;
  setTimeout(()=>{if(st.wrong>=5){finish();return}st.i++;st.i<st.qs.length?renderQ():finish()},1700)}
 async function finish(){fireworks(14,4500);confetti(160);setTimeout(()=>confetti(120),700);clearInterval(timer);stopMusic();$('pBar').style.width='100%';
  const seconds=Math.round((Date.now()-st.start)/1000);
- const result={name:st.name,className:st.className,game:'Phiêu lưu rừng xanh',setName:game.set.name,
+ const result={name:st.name,className:st.className,game:'Phiêu lưu rừng xanh',roomCode:game.code,setName:game.set.name,
   score:st.score,correct:st.correct,total:st.qs.length,seconds,at:Date.now()};
- try{const ref=db.collection('teacherData').doc(game.username);
-  const cur=(await ref.get()).data();cur.results.push(result);await ref.set(cur)}catch(e){}
+ try{const ref=db.collection('mazeTeachers').doc(game.username);
+  const cur=(await ref.get()).data();cur.results=cur.results||[];cur.results.push(result);await ref.update({results:cur.results})}catch(e){}
  $('finInfo').innerHTML='<p><b>'+st.name+'</b> — '+st.className+'</p><p>⭐ Tổng điểm: <b>'+st.score+'</b></p>'
  +'<p>✅ Đúng: <b>'+st.correct+'</b> · ❌ Sai: <b>'+st.wrong+'</b>'+(st.wrong>=5?' (đã sai đủ 5 lượt, dừng chơi)':'')+'</p>'
  +'<p>⏱ Tổng thời gian: <b>'+seconds+' giây</b></p>';
  show('finish')}
 (function(){const q=new URLSearchParams(location.search);
- const c=(q.get('code')||localStorage.getItem('gameCode')||'').toUpperCase();
+ const c=(q.get('roomcode')||q.get('code')||'').trim();
  if(c){$('code').value=c;joinGame()}})();
 </script></body></html>
